@@ -1,0 +1,3 @@
+Medicine name,Generic name,Category/form,Strength,Unit of measure,Barcode/SKU,Batch number,Expiry date,Quantity received,Buying price,Selling price,Supplier,Minimum stock level,Reorder level,Received date
+Expired medicine,,Tablet,250 mg,tablet,,OLD-01,01/01/2020,0,3.00,2.00,,bad,10,
+Missing required values,,Syrup,,,,,,ten,,not-a-price,,,,not-a-date

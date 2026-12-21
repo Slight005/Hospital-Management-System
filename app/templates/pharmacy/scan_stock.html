@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Scan stock in · {{ clinic_name }}{% endblock %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Scan stock in</h1><p class="muted">Scan medicine packs, review the receiving list, then save them together.</p></div>
+</header>
+{% include "pharmacy/_tabs.html" %}
+
+<section class="scan-card" aria-labelledby="scan-heading">
+  <div class="scan-header">
+    <div><h2 id="scan-heading">Scan barcode</h2><p class="muted">Keep the cursor here. USB and Bluetooth scanners should finish with Enter.</p></div>
+    <span id="scan-ready" class="scan-ready" role="status"><span></span> Ready to scan</span>
+  </div>
+  <div class="scan-input-row">
+    <label class="scan-input-label" for="scan-barcode">Barcode or GS1 code</label>
+    <input id="scan-barcode" class="scan-input" autocomplete="off" inputmode="none" aria-describedby="scan-message" autofocus>
+    <button id="camera-button" class="btn secondary" type="button">Use camera</button>
+  </div>
+  <p id="scan-message" class="scan-message" role="status" aria-live="polite"></p>
+</section>
+
+<section id="register-panel" class="scan-card" hidden>
+  <div class="scan-header"><div><h2>Register new medicine</h2><p class="muted">This barcode will be saved and recognised next time.</p></div></div>
+  <form id="register-form" class="grid">
+    <input type="hidden" name="barcode">
+    <label>Barcode / SKU <input name="barcode_display" readonly></label>
+    <label>Medicine name <input name="name" maxlength="150" required></label>
+    <label>Generic name <input name="generic_name" maxlength="150"></label>
+    <label>Form <input name="form" maxlength="50" placeholder="Tablet, syrup, injection"></label>
+    <label>Strength <input name="strength" maxlength="50" placeholder="500 mg"></label>
+    <label>Unit <input name="unit" maxlength="30" value="unit"></label>
+    <label>Selling price <input name="selling_price" type="number" min="0" step="0.01" required></label>
+    <label>Minimum stock level <input name="min_stock_level" type="number" min="0" step="1" value="0" required></label>
+    <div class="actions wide"><button class="btn" type="submit">Register and add to list</button><button id="cancel-register" class="btn secondary" type="button">Cancel</button></div>
+  </form>
+</section>
+
+<section id="camera-panel" class="scan-card" hidden>
+  <div class="scan-header"><div><h2>Camera scanner</h2><p class="muted">Allow camera access and hold the barcode steady in frame.</p></div><button id="close-camera" class="btn secondary" type="button">Close camera</button></div>
+  <div id="camera-reader" class="camera-reader"></div>
+  <p id="camera-message" class="muted"></p>
+</section>
+
+<section class="scan-card">
+  <div class="scan-header"><div><h2>Receiving list</h2><p class="muted">Confirm batch, expiry and prices. Same medicine and batch cannot be received twice.</p></div></div>
+  <div class="table-wrap">
+    <table class="scan-table">
+      <thead><tr><th>Medicine</th><th>Barcode</th><th>Batch</th><th>Expiry</th><th>Quantity</th><th>Buying price</th><th>Selling price</th><th><span class="sr-only">Remove</span></th></tr></thead>
+      <tbody id="scan-items"><tr id="scan-empty"><td colspan="8" class="muted">No items scanned yet.</td></tr></tbody>
+    </table>
+  </div>
+  <div class="scan-save-row"><span id="save-summary" role="status" aria-live="polite"></span><button id="save-scan" class="btn" type="button" disabled>Save all</button></div>
+</section>
+<div id="scan-result" class="scan-card" hidden aria-live="polite"></div>
+
+<script>
+window.pharmacyScanConfig = {
+  lookupUrl: {{ url_for('pharmacy.stock_scan_lookup')|tojson }},
+  registerUrl: {{ url_for('pharmacy.stock_scan_register')|tojson }},
+  saveUrl: {{ url_for('pharmacy.stock_scan_save')|tojson }},
+  cameraLibraryUrl: {{ url_for('static', filename='vendor/html5-qrcode.min.js')|tojson }},
+  csrfToken: {{ csrf_token()|tojson }}
+};
+</script>
+<script src="{{ url_for('static', filename='barcode-scanner.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Medicine sales · Finance{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Medicine sales</h1><p class="muted">Every dispensed or over-the-counter medicine line, with its payment and clearance status.</p></div>
+</div>
+{% include "finance/_tabs.html" %}
+{% if errors %}
+<div class="flash error"><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+<form method="post" class="finance-filters">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Status
+    <select name="status">
+      <option value="">All statuses</option>
+      <option value="ready" {{ 'selected' if filters.status == 'ready' }}>Ready to clear</option>
+      <option value="awaiting" {{ 'selected' if filters.status == 'awaiting' }}>Awaiting payment</option>
+      <option value="cleared" {{ 'selected' if filters.status == 'cleared' }}>Cleared</option>
+    </select>
+  </label>
+  <label>From <input type="date" name="date_from" value="{{ filters.date_from.isoformat() if filters.date_from else '' }}"></label>
+  <label>To <input type="date" name="date_to" value="{{ filters.date_to.isoformat() if filters.date_to else '' }}"></label>
+  <label>Medicine
+    <select name="medicine_id">
+      <option value="">All medicines</option>
+      {% for medicine in medicines %}
+      <option value="{{ medicine.id }}" {{ 'selected' if filters.medicine_id|string == medicine.id|string }}>
+        {{ medicine.name }}{% if medicine.strength %} {{ medicine.strength }}{% endif %}{% if medicine.form %} {{ medicine.form }}{% endif %}
+      </option>
+      {% endfor %}
+    </select>
+  </label>
+  <label class="grow">Invoice or patient <input name="q" value="{{ filters.q }}" maxlength="120"></label>
+  <button class="btn secondary">Filter sales</button>
+</form>
+
+<div class="stats">
+  <div><strong>{{ totals.line_count }}</strong><span>Filtered medicine lines</span></div>
+  <div><strong>{{ totals.units }}</strong><span>Units in filtered lines</span></div>
+  <div><strong>{{ '{:,.2f}'.format(totals.revenue) }}</strong><span>Revenue in filtered lines</span></div>
+  <div><strong>{{ '{:,.2f}'.format(totals.cost) }}</strong><span>Cost in filtered lines</span></div>
+</div>
+
+{% if rows %}
+<div class="table-wrap">
+<table>
+  <thead>
+    <tr><th>Date</th><th>Invoice</th><th>Patient or walk-in</th><th>Medicine</th><th>Batch</th>
+      <th class="num">Qty</th><th class="num">Unit price</th><th class="num">Line total</th><th>Source</th><th>Status</th></tr>
+  </thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td>{{ row.sale_at.strftime('%d %b %Y') }}</td>
+      <td><a href="{{ url_for('billing.detail', invoice_id=row.invoice_id) }}">{{ row.invoice_no }}</a></td>
+      <td>{{ row.customer_name }}</td>
+      <td>{{ row.medicine_name }}{% if row.strength %} {{ row.strength }}{% endif %}{% if row.form %} {{ row.form }}{% endif %}</td>
+      <td>{{ row.batch_no or '—' }}</td>
+      <td class="num">{{ row.quantity }}</td>
+      <td class="num">{{ '{:,.2f}'.format(row.unit_price) }}</td>
+      <td class="num">{{ '{:,.2f}'.format(row.line_total) }}</td>
+      <td>{{ row.source }}</td>
+      <td><span class="badge {% if row.sale_status == 'Awaiting payment' %}awaiting{% elif row.sale_status == 'Cleared' %}cleared{% endif %}">{{ row.sale_status }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if totals.line_count > rows|length %}<p class="muted">Showing the latest 200 lines. Totals include all filtered lines.</p>{% endif %}
+{% else %}
+<p class="empty">No medicine sales match these filters.</p>
+{% endif %}
+
+<section class="admin-panel">
+  <h2>Step 1: Preview sales to clear</h2>
+  <p class="muted">The preview includes paid medicine lines dated on or before the selected date. Unpaid and partly paid lines are left out.</p>
+  <form method="post" action="{{ url_for('finance.preview_clearance') }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="status" value="{{ filters.status }}">
+    <input type="hidden" name="date_from" value="{{ filters.date_from.isoformat() if filters.date_from else '' }}">
+    <input type="hidden" name="date_to" value="{{ filters.date_to.isoformat() if filters.date_to else '' }}">
+    <input type="hidden" name="medicine_id" value="{{ filters.medicine_id }}">
+    <input type="hidden" name="q" value="{{ filters.q }}">
+    <label>Clear sales dated on or before
+      <input type="date" name="clearing_date" value="{{ preview.clearing_date.isoformat() if preview else '' }}" required>
+    </label>
+    <button class="btn secondary">Preview clearance</button>
+  </form>
+
+  {% if preview %}
+  <div class="clearance-preview">
+    {% if preview.error %}
+    <p class="flash error">{{ preview.error }}</p>
+    {% endif %}
+    {% if preview.rows %}
+    <dl class="facts">
+      <div><dt>Lines to clear</dt><dd>{{ preview.rows|length }}</dd></div>
+      <div><dt>Revenue</dt><dd>{{ '{:,.2f}'.format(preview.revenue) }}</dd></div>
+      <div><dt>Cost</dt><dd>{{ '{:,.2f}'.format(preview.cost) }}</dd></div>
+      <div><dt>Gross profit</dt><dd>{{ '{:,.2f}'.format(preview.gross_profit) }}</dd></div>
+      <div><dt>Left out because unpaid</dt><dd>{{ preview.excluded.line_count }} lines · {{ '{:,.2f}'.format(preview.excluded.revenue) }}</dd></div>
+    </dl>
+    {% else %}
+    <p class="empty">No medicine sales are ready to clear for that date.</p>
+    <p class="muted">{{ preview.excluded.line_count }} unpaid or partly paid line{{ '' if preview.excluded.line_count == 1 else 's' }} left out ({{ '{:,.2f}'.format(preview.excluded.revenue) }}).</p>
+    {% endif %}
+    {% if preview.rows and not preview.error %}
+    <h2>Preview lines</h2>
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Invoice</th><th>Medicine</th><th>Batch</th><th class="num">Qty</th><th class="num">Revenue</th><th class="num">Cost</th></tr></thead>
+      <tbody>{% for row in preview.rows %}
+        <tr>
+          <td>{{ row.invoice_no }}</td>
+          <td>{{ row.medicine_name }}{% if row.strength %} {{ row.strength }}{% endif %}</td>
+          <td>{{ row.batch_no or '—' }}</td>
+          <td class="num">{{ row.quantity }}</td>
+          <td class="num">{{ '{:,.2f}'.format(row.line_total) }}</td>
+          <td class="num">{{ '{:,.2f}'.format(row.quantity * row.purchase_price) }}</td>
+        </tr>
+      {% endfor %}</tbody>
+    </table>
+    </div>
+    <h2>Step 2: Confirm clearance</h2>
+    <form method="post" action="{{ url_for('finance.clear_medicine_sales') }}" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="clearing_date" value="{{ preview.clearing_date.isoformat() }}">
+      <label class="grow">Note (optional) <input name="notes" maxlength="255"></label>
+      <button class="btn">Clear {{ preview.rows|length }} medicine line{{ '' if preview.rows|length == 1 else 's' }}</button>
+    </form>
+    {% endif %}
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

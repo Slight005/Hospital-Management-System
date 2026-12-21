@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{{ clinic_name }}{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v=style_version) }}">
+  {% from "_icons.html" import icon %}
+</head>
+<body>
+{% if g.user %}
+<input class="nav-toggle-check" type="checkbox" id="nav-toggle" aria-label="Toggle navigation">
+<div class="shell">
+  <aside class="side">
+    <div class="brand-wrap">
+      <a class="brand" href="{{ url_for('dashboard') }}" aria-label="{{ clinic_name }} home">
+        <img src="{{ url_for('static', filename='clinic-logo.svg') }}" alt="{{ clinic_name }}">
+      </a>
+      <div class="brand-text">
+        <span class="brand-kicker">Clinic hub</span>
+        <strong>{{ clinic_name }}</strong>
+      </div>
+    </div>
+    <div class="side-divider" aria-hidden="true"></div>
+    <nav aria-label="Main navigation">
+      <a class="side-link{% if request.path == url_for('dashboard') %} active{% endif %}" href="{{ url_for('dashboard') }}" {% if request.path == url_for('dashboard') %}aria-current="page"{% endif %}>
+        {{ icon('home') }}<span>Home</span>
+      </a>
+      {% for label, href in nav_items %}
+      <a class="side-link{% if request.path == href or request.path.startswith(href) %} active{% endif %}" href="{{ href }}" {% if request.path == href or request.path.startswith(href) %}aria-current="page"{% endif %}>
+        {% set icon_name = {'Patients':'users','Triage':'heart-pulse','Consultation':'stethoscope','Pharmacy':'pills','Laboratory':'flask','Billing':'receipt','Finance':'chart','Staff & audit':'shield'}[label] %}
+        {{ icon(icon_name) }}<span>{{ label }}</span>
+      </a>
+      {% endfor %}
+    </nav>
+    <div class="side-account">
+      <span class="account-avatar" aria-hidden="true">{{ g.user.full_name[:1]|upper }}</span>
+      <span class="who-meta">
+        <strong class="who-name">{{ g.user.full_name }}</strong>
+        <span class="who-role">{{ g.user.role.replace('_', ' ')|title }}</span>
+      </span>
+    </div>
+  </aside>
+  <label class="nav-overlay" for="nav-toggle" aria-label="Close navigation"></label>
+  <div class="workspace">
+    <header class="topbar">
+      <label class="mobile-menu" for="nav-toggle" aria-label="Open navigation">{{ icon('menu') }}</label>
+      <div class="topbar-welcome">
+        <strong>Welcome back, {{ g.user.full_name.split()[0]|title }}</strong>
+        <span class="role-badge">{{ g.user.role.replace('_', ' ')|title }}</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-button notifications" type="button" disabled aria-label="No new notifications" title="No new notifications">
+          {{ icon('bell') }}<span class="notification-dot" aria-hidden="true"></span>
+        </button>
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="logout-button" type="submit">Log out</button>
+        </form>
+      </div>
+    </header>
+    <main>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}<p class="flash {{ category }}" role="status">{{ message }}</p>{% endfor %}
+      {% endwith %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% else %}
+  {% block bare %}{% endblock %}
+{% endif %}
+</body>
+</html>

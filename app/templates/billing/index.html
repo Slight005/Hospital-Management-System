@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Billing · {{ clinic_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Billing</h1><p class="muted">Invoices waiting for payment and recent receipts.</p></div>
+</div>
+
+<nav class="tabs">
+  <a href="{{ url_for('billing.index', q=q) }}" class="{{ 'on' if not status }}">All</a>
+  {% for key in ('unpaid', 'partial', 'paid', 'void') %}
+  <a href="{{ url_for('billing.index', status=key, q=q) }}" class="{{ 'on' if status == key }}">{{ key|capitalize }}</a>
+  {% endfor %}
+</nav>
+
+<form method="get" class="search">
+  {% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}
+  <input name="q" value="{{ q }}" placeholder="Invoice no., patient name or number" aria-label="Search invoices">
+  <button class="btn secondary">Search</button>
+</form>
+
+{% if invoices %}
+<table>
+  <thead><tr><th>Invoice no.</th><th>Patient</th><th class="num">Total</th><th class="num">Paid</th><th class="num">Balance</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for invoice in invoices %}
+    <tr>
+      <td><a href="{{ url_for('billing.detail', invoice_id=invoice.id) }}">{{ invoice.invoice_no }}</a></td>
+      <td>{% if invoice.patient_name %}{{ invoice.patient_name }}<br><small>{{ invoice.patient_no }}</small>{% else %}{{ invoice.walk_in_name or 'Walk-in' }}{% endif %}</td>
+      <td class="num">{{ '{:,.2f}'.format(invoice.total) }}</td>
+      <td class="num">{{ '{:,.2f}'.format(invoice.amount_paid) }}</td>
+      <td class="num">{{ '{:,.2f}'.format(invoice.balance) }}</td>
+      <td><span class="badge {{ 'closed' if invoice.status == 'void' }}">{{ invoice.status|capitalize }}</span></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No invoices match your search.</p>
+{% endif %}
+{% endblock %}

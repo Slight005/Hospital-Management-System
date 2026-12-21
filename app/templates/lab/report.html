@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Laboratory report {{ lab_request.request_no }} · {{ clinic_name }}{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <div><h1>Laboratory report</h1><p class="muted">Released result report.</p></div>
+  <div class="actions">
+    <button class="btn" onclick="window.print()">Print report</button>
+    <a class="btn secondary" href="{{ url_for('lab.index') }}">Back to laboratory</a>
+  </div>
+</div>
+<article class="report-paper">
+  <header class="report-header">
+    <img class="document-logo" src="{{ url_for('static', filename='clinic-logo.svg') }}" alt="{{ clinic_name }}">
+    <h2>Laboratory report</h2>
+  </header>
+  <dl class="facts">
+    <div><dt>Request no.</dt><dd>{{ lab_request.request_no }}</dd></div>
+    <div><dt>Patient</dt><dd>{{ lab_request.patient_name }}</dd></div>
+    <div><dt>Patient no.</dt><dd>{{ lab_request.patient_no }}</dd></div>
+    <div><dt>Requested</dt><dd>{{ lab_request.created_at.strftime('%d %b %Y, %H:%M') }}</dd></div>
+    <div><dt>Released</dt><dd>{{ lab_request.released_at.strftime('%d %b %Y, %H:%M') if lab_request.released_at else '—' }}</dd></div>
+    <div><dt>Requested by</dt><dd>{{ lab_request.requested_by_name }}</dd></div>
+  </dl>
+  <table>
+    <thead><tr><th>Test</th><th>Sample</th><th>Result</th><th>Unit</th><th>Reference range</th><th>Remarks</th></tr></thead>
+    <tbody>{% for test in tests %}
+      <tr><td>{{ test.name }}</td><td>{{ test.sample_type or '—' }}</td>
+        <td>{{ test.result_value }}</td><td>{{ test.result_unit or '—' }}</td>
+        <td>{{ test.reference_range or '—' }}</td><td>{{ test.remarks or '—' }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  <p class="report-signoff">Released by: {{ lab_request.released_by_name or 'Laboratory staff' }}</p>
+</article>
+{% endblock %}

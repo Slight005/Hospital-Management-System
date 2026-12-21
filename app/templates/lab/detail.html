@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}{{ lab_request.request_no }} · {{ clinic_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Laboratory request {{ lab_request.request_no }}</h1>
+    <p class="muted">{{ lab_request.patient_name }} · {{ lab_request.patient_no }}
+      {% if lab_request.visit_datetime %}· Visit {{ lab_request.visit_datetime.strftime('%d %b %Y, %H:%M') }}{% endif %}
+      · <span class="badge">{{ lab_request.status|replace('_', ' ')|capitalize }}</span></p>
+  </div>
+  <a class="btn ghost" href="{{ url_for('lab.index') }}">Back to laboratory</a>
+</div>
+<p class="muted">Requested by {{ lab_request.requested_by_name }} on {{ lab_request.created_at.strftime('%d %b %Y, %H:%M') }}.</p>
+
+{% if is_lab_staff %}
+  {% if lab_request.status == 'pending' %}
+  <form method="post" class="no-print">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn" name="action" value="start">Start processing</button>
+  </form>
+  {% endif %}
+
+  {% if tests and lab_request.status != 'released' %}
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>Record results</h2>
+    {% for test in tests %}
+    <fieldset class="admin-actions">
+      <legend>{{ test.name }}</legend>
+      <p class="muted">{% if test.sample_type %}Sample: {{ test.sample_type }} · {% endif %}Charge: {{ '{:,.2f}'.format(test.price_charged) }}</p>
+      <div class="grid">
+        <label>Result <input name="result_value_{{ test.id }}" maxlength="255" value="{{ test.result_value or '' }}"></label>
+        <label>Unit <input name="result_unit_{{ test.id }}" maxlength="30" value="{{ test.result_unit or '' }}"></label>
+        <label>Reference range <input name="reference_range_{{ test.id }}" maxlength="100" value="{{ test.reference_range or '' }}"></label>
+        <label>Remarks <input name="remarks_{{ test.id }}" maxlength="255" value="{{ test.remarks or '' }}"></label>
+      </div>
+    </fieldset>
+    {% endfor %}
+    <div class="actions">
+      <button class="btn secondary" name="action" value="save_results">Save results</button>
+      <button class="btn" name="action" value="release">Save and release report</button>
+    </div>
+  </form>
+  {% endif %}
+{% else %}
+  <p class="muted">Results are entered and released by laboratory staff.</p>
+{% endif %}
+
+{% if lab_request.status == 'completed' %}
+<p class="flash ok">Results are saved. The report is not released yet.</p>
+{% endif %}
+{% endblock %}

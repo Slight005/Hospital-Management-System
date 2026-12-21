@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ receipt.receipt_no }} · {{ clinic_name }}{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <h1>Receipt {{ receipt.receipt_no }}</h1>
+  <div class="actions">
+    <button class="btn" type="button" onclick="window.print()">Print</button>
+    <a class="btn secondary" href="{{ url_for('billing.detail', invoice_id=receipt.invoice_id) }}">Back to invoice</a>
+  </div>
+</div>
+
+<article class="receipt-paper">
+  {% if duplicate %}<div class="duplicate-mark">DUPLICATE</div>{% endif %}
+  <header class="receipt-header">
+    <img class="document-logo" src="{{ url_for('static', filename='clinic-logo.svg') }}" alt="{{ clinic_name }}">
+    <p>Payment receipt</p>
+  </header>
+  <dl class="receipt-facts">
+    <div><dt>Receipt number</dt><dd>{{ receipt.receipt_no }}</dd></div>
+    <div><dt>Date</dt><dd>{{ receipt.issued_at.strftime('%d %b %Y, %H:%M') }}</dd></div>
+    <div><dt>Invoice</dt><dd>{{ receipt.invoice_no }}</dd></div>
+    <div><dt>Patient number</dt><dd>{{ receipt.patient_no or '—' }}</dd></div>
+    <div><dt>Patient</dt><dd>{{ receipt.patient_name or receipt.walk_in_name or 'Walk-in' }}</dd></div>
+  </dl>
+
+  <table class="receipt-lines">
+    <thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Line total</th></tr></thead>
+    <tbody>
+    {% for line in lines %}
+      <tr>
+        <td>{{ line.description }}{% if line.clearance_id %}<br><span class="badge cleared">Cleared</span>{% endif %}</td>
+        <td class="num">{{ line.quantity }}</td>
+        <td class="num">{{ '{:,.2f}'.format(line.unit_price) }}</td>
+        <td class="num">{{ '{:,.2f}'.format(line.line_total) }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+
+  <dl class="receipt-totals">
+    <div><dt>Discount</dt><dd>{{ '{:,.2f}'.format(receipt.discount_amount) }}</dd></div>
+    <div class="receipt-paid"><dt>Amount paid</dt><dd>{{ '{:,.2f}'.format(receipt.amount) }}</dd></div>
+    <div><dt>Balance after this payment</dt><dd>{{ '{:,.2f}'.format(balance_after) }}</dd></div>
+  </dl>
+
+  <dl class="receipt-facts">
+    <div><dt>Payment method</dt><dd>{{ receipt.method|capitalize }}</dd></div>
+    <div><dt>Reference</dt><dd>{{ receipt.reference or '—' }}</dd></div>
+    <div><dt>Received by</dt><dd>{{ receipt.staff_name }}</dd></div>
+  </dl>
+  <p class="receipt-thanks">Thank you.</p>
+</article>
+{% endblock %}

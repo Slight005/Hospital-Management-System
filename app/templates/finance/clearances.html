@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Clearances · Finance{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Medicine clearances</h1><p class="muted">Completed finance clearances of fully paid medicine sales.</p></div>
+</div>
+{% include "finance/_tabs.html" %}
+{% if rows %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Clearance</th><th>Date</th><th>Lines</th><th>Cleared by</th><th>Note</th><th class="num">Revenue</th><th class="num">Cost</th><th class="num">Gross profit</th></tr></thead>
+  <tbody>{% for row in rows %}
+    <tr>
+      <td><a href="{{ url_for('finance.clearance_detail', clearance_id=row.id) }}">{{ row.clearance_no }}</a></td>
+      <td>{{ row.clearing_date.strftime('%d %b %Y') }}</td>
+      <td>{{ row.lines_cleared }}</td>
+      <td>{{ row.cleared_by_name }}</td>
+      <td>{{ row.notes or '—' }}</td>
+      <td class="num">{{ '{:,.2f}'.format(row.revenue) }}</td>
+      <td class="num">{{ '{:,.2f}'.format(row.cost) }}</td>
+      <td class="num">{{ '{:,.2f}'.format(row.revenue - row.cost) }}</td>
+    </tr>
+  {% endfor %}</tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">No medicine clearances have been recorded.</p>
+{% endif %}
+{% endblock %}

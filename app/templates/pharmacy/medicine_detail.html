@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ med.name }} · {{ clinic_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ med_label(med) }}</h1><p class="muted">{{ med.brand or 'No brand' }} · sold by the {{ med.unit }}{% if not med.is_active %} · <strong>Inactive</strong>{% endif %}</p></div>
+  <div class="actions">
+    <a class="btn secondary" href="{{ url_for('pharmacy.medicine_edit', medicine_id=med.id) }}">Edit</a>
+    <a class="btn" href="{{ url_for('pharmacy.receive', medicine_id=med.id) }}">Receive stock</a>
+  </div>
+</div>
+{% include "pharmacy/_tabs.html" %}
+<dl class="facts">
+  <div><dt>Ready to sell</dt><dd>{{ sellable }}</dd></div>
+  <div><dt>Expired, still on shelf</dt><dd>{{ expired_qty }}</dd></div>
+  <div><dt>Selling price</dt><dd>{{ '{:,.2f}'.format(med.selling_price) }}</dd></div>
+  <div><dt>Alert when stock reaches</dt><dd>{{ med.min_stock_level }}</dd></div>
+</dl>
+
+<h2>Batches</h2>
+{% if batches %}
+<table>
+  <thead><tr><th>Batch</th><th>Expiry</th><th class="num">In stock</th><th class="num">Cost each</th><th>Supplier</th><th>Received</th><th></th></tr></thead>
+  <tbody>{% for b in batches %}
+    <tr class="{{ 'dim' if b.status == 'empty' }}">
+      <td>{{ b.batch_no }}</td>
+      <td>{{ b.expiry_date.strftime('%d %b %Y') }} {% if b.status == 'expired' %}<span class="tag expired">Expired</span>{% elif b.status == 'soon' %}<span class="tag soon">Expiring soon</span>{% endif %}</td>
+      <td class="num">{{ b.quantity_on_hand|int }}</td>
+      <td class="num">{{ '{:,.2f}'.format(b.purchase_price) }}</td>
+      <td>{{ b.supplier or '—' }}</td>
+      <td>{{ b.received_date.strftime('%d %b %Y') }}</td>
+      <td><a href="{{ url_for('pharmacy.adjust', batch_id=b.batch_id) }}">Adjust</a></td>
+    </tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="empty">No stock received yet. <a href="{{ url_for('pharmacy.receive', medicine_id=med.id) }}">Receive the first batch</a>.</p>{% endif %}
+
+<div class="page-head"><h2>Recent movements</h2><a href="{{ url_for('pharmacy.movements', medicine_id=med.id) }}">See all</a></div>
+{% if moves %}
+<table>
+  <thead><tr><th>When</th><th>What happened</th><th>Batch</th><th class="num">Change</th><th>By</th><th>Note</th></tr></thead>
+  <tbody>{% for m in moves %}<tr>
+    <td>{{ m.created_at.strftime('%d %b %Y, %H:%M') }}</td><td>{{ movement_label(m.movement_type) }}</td><td>{{ m.batch_no }}</td>
+    <td class="num {{ 'in' if m.quantity_change > 0 else 'out' }}">{{ '%+d'|format(m.quantity_change) }}</td><td>{{ m.by_user }}</td><td>{{ m.notes or '' }}</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="muted">No movements yet.</p>{% endif %}
+{% endblock %}

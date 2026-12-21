@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Sell · {{ clinic_name }}{% endblock %}
+{% block content %}
+<h1>Sell over the counter</h1>
+{% include "pharmacy/_tabs.html" %}
+{% if errors %}<div class="flash error"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+{% if not meds %}<p class="empty">Nothing is in stock to sell yet. <a href="{{ url_for('pharmacy.receive') }}">Receive stock</a>.</p>{% else %}
+<form method="post" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="narrow">Customer name (optional) <input name="customer" value="{{ form.get('customer') or '' }}" maxlength="120"></label>
+  <table class="lines">
+    <thead><tr><th>Medicine</th><th>Quantity</th></tr></thead>
+    <tbody>{% for i in rows %}
+      <tr><td><select name="medicine_{{ i }}"><option value="">—</option>
+          {% for m in meds %}<option value="{{ m.id }}" {{ 'selected' if (form.get('medicine_' ~ i) or '')|string == m.id|string }}>{{ med_label(m) }} · {{ m.sellable|int }} in stock · {{ '{:,.2f}'.format(m.selling_price) }}</option>{% endfor %}
+        </select></td>
+        <td><input name="qty_{{ i }}" type="number" min="1" value="{{ form.get('qty_' ~ i) or '' }}"></td></tr>
+    {% endfor %}</tbody>
+  </table>
+  <div class="actions"><button class="btn">Record sale</button></div>
+  <p class="muted">The sale becomes an invoice. The customer pays at the cashier.</p>
+</form>
+{% endif %}
+{% endblock %}

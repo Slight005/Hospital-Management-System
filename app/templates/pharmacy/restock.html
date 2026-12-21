@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Restock and movers · {{ clinic_name }}{% endblock %}
+{% block content %}
+<h1>Restock and movers</h1>
+{% include "pharmacy/_tabs.html" %}
+<h2>Below minimum stock</h2>
+{% if low %}
+<table>
+  <thead><tr><th>Medicine</th><th class="num">In stock</th><th class="num">Minimum</th><th class="num">Short by</th></tr></thead>
+  <tbody>{% for m in low %}<tr>
+    <td><a href="{{ url_for('pharmacy.medicine_detail', medicine_id=m.id) }}">{{ med_label(m) }}</a></td>
+    <td class="num">{{ m.sellable|int }}</td><td class="num">{{ m.min_stock_level }}</td>
+    <td class="num">{{ [m.min_stock_level - m.sellable|int, 0]|max }}</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="empty">Every medicine is above its minimum level.</p>{% endif %}
+
+<div class="two-col">
+  <div><h2>Fast-moving (last 90 days)</h2>
+    {% if fast %}<table><thead><tr><th>Medicine</th><th class="num">Units out</th><th class="num">In stock</th></tr></thead>
+      <tbody>{% for m in fast %}<tr><td>{{ med_label(m) }}</td><td class="num">{{ m.units_out|int }}</td><td class="num">{{ m.on_hand|int }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="empty">No sales or dispensing recorded yet.</p>{% endif %}</div>
+  <div><h2>Slow-moving (last 90 days)</h2>
+    {% if slow %}<table><thead><tr><th>Medicine</th><th class="num">Units out</th><th class="num">In stock</th></tr></thead>
+      <tbody>{% for m in slow %}<tr><td>{{ med_label(m) }}</td><td class="num">{{ m.units_out|int }}</td><td class="num">{{ m.on_hand|int }}</td></tr>{% endfor %}</tbody></table>
+    {% else %}<p class="empty">No stock on hand.</p>{% endif %}</div>
+</div>
+{% endblock %}

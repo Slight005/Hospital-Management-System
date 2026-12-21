@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Stock history · {{ clinic_name }}{% endblock %}
+{% block content %}
+<h1>Stock history</h1>
+{% include "pharmacy/_tabs.html" %}
+<form method="get" class="search">
+  {% if medicine_id %}<input type="hidden" name="medicine_id" value="{{ medicine_id }}">{% endif %}
+  <select name="type"><option value="">All movements</option>
+    {% for key, label in labels.items() %}<option value="{{ key }}" {{ 'selected' if kind == key }}>{{ label }}</option>{% endfor %}</select>
+  <button class="btn secondary">Filter</button>
+  {% if kind or medicine_id %}<a class="btn ghost" href="{{ url_for('pharmacy.movements') }}">Clear</a>{% endif %}
+</form>
+{% if rows %}
+<table>
+  <thead><tr><th>When</th><th>Medicine</th><th>Batch</th><th>What happened</th><th class="num">Change</th><th>By</th><th>Note</th></tr></thead>
+  <tbody>{% for m in rows %}<tr>
+    <td>{{ m.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+    <td><a href="{{ url_for('pharmacy.medicine_detail', medicine_id=m.medicine_id) }}">{{ med_label(m) }}</a></td>
+    <td>{{ m.batch_no }}</td><td>{{ movement_label(m.movement_type) }}</td>
+    <td class="num {{ 'in' if m.quantity_change > 0 else 'out' }}">{{ '%+d'|format(m.quantity_change) }}</td>
+    <td>{{ m.by_user }}</td><td>{{ m.notes or '' }}</td></tr>{% endfor %}</tbody>
+</table>
+{% if rows|length == 200 %}<p class="muted">Showing the latest 200. Use the filter to narrow it down.</p>{% endif %}
+{% else %}<p class="empty">No stock movements match.</p>{% endif %}
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}Staff management · {{ clinic_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Staff management</h1>
+    <p class="muted">Create sign-in accounts, assign roles and control access.</p></div>
+  <div class="actions">
+    <a class="btn secondary" href="{{ url_for('admin.medicine_price_requests') }}">Price requests{% if pending_price_requests %} ({{ pending_price_requests }}){% endif %}</a>
+    <a class="btn secondary" href="{{ url_for('admin.audit_log') }}">View activity log</a>
+  </div>
+</div>
+
+<section class="admin-panel">
+  <h2>Create a staff account</h2>
+  <form method="post" action="{{ url_for('admin.create_staff') }}" class="grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Full name <input name="full_name" maxlength="120" required></label>
+    <label>Username <input name="username" minlength="3" maxlength="50" autocomplete="off" required></label>
+    <label>Temporary password
+      <input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+      <small>At least 12 characters. Share it with the staff member securely.</small>
+    </label>
+    <label>Role
+      <select name="role" required>
+        {% for role in roles %}<option value="{{ role }}">{{ role|replace('_', ' ')|title }}</option>{% endfor %}
+      </select>
+    </label>
+    <div><button class="btn">Create account</button></div>
+  </form>
+</section>
+
+<section class="admin-panel">
+  <h2>Role access guide</h2>
+  <p class="muted">Access is checked by the server on every route. Hiding a menu link is not the only access control.</p>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Role</th><th>Access</th></tr></thead>
+    <tbody>{% for role, description in role_access %}
+      <tr><td><strong>{{ role|replace('_', ' ')|title }}</strong></td><td>{{ description }}</td></tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+</section>
+
+<h2>Staff accounts</h2>
+{% if users %}
+<div class="staff-list">
+  {% for staff in users %}
+  <section class="staff-card">
+    <div class="staff-card-head">
+      <div><h3>{{ staff.full_name }}</h3><p class="muted">@{{ staff.username }}</p></div>
+      <span class="badge {{ 'closed' if not staff.is_active }}">{{ 'Active' if staff.is_active else 'Inactive' }}</span>
+    </div>
+    {% if staff.price_review_status == 'pending' %}
+      <p class="flash warn">Disabled pending a medicine price review.
+        <a href="{{ url_for('admin.medicine_price_requests') }}">Review request #{{ staff.price_review_request_id }}</a>
+      </p>
+    {% elif staff.price_review_status == 'rejected' and not staff.is_active %}
+      <p class="flash warn">Price request rejected. An administrator may reactivate this account below.</p>
+    {% endif %}
+    <form method="post" action="{{ url_for('admin.update_staff', user_id=staff.id) }}" class="grid">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Full name <input name="full_name" value="{{ staff.full_name }}" maxlength="120" required></label>
+      <label>Username <input name="username" value="{{ staff.username }}" minlength="3" maxlength="50" required></label>
+      <label>Role
+        <select name="role">
+          {% for role in roles %}
+          <option value="{{ role }}" {{ 'selected' if staff.role == role }}>{{ role|replace('_', ' ')|title }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label class="check staff-active">
+        <input type="checkbox" name="is_active" value="1" {{ 'checked' if staff.is_active }}>
+        <span>Account active</span>
+      </label>
+      <div><button class="btn secondary">Save account</button></div>
+    </form>
+    <details class="staff-password">
+      <summary>Reset password</summary>
+      <form method="post" action="{{ url_for('admin.reset_password', user_id=staff.id) }}" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <label>New password
+          <input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required>
+        </label>
+        <button class="btn secondary">Set password</button>
+      </form>
+    </details>
+    {% if staff.id != g.user.id %}
+      <form method="post" action="{{ url_for('admin.delete_staff', user_id=staff.id) }}"
+            onsubmit="return confirm('Delete this staff account? They will no longer be able to sign in. Activity history will be retained.');">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="btn danger">Delete account</button>
+      </form>
+    {% endif %}
+    <small>Account created {{ staff.created_at.strftime('%d %b %Y') }}.</small>
+  </section>
+  {% endfor %}
+</div>
+{% else %}
+<p class="empty">No staff accounts were found.</p>
+{% endif %}
+{% endblock %}

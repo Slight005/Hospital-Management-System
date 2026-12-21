@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+{% block title %}Finance · {{ clinic_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Finance</h1><p class="muted">Revenue, collections, expenses and balances.</p></div>
+</div>
+{% include "finance/_tabs.html" %}
+
+<div class="stats">
+  <a href="{{ url_for('finance.medicine_sales', status='ready') }}">
+    <strong>{{ ready.line_count }} lines</strong><span>Ready to clear · {{ '{:,.2f}'.format(ready.revenue) }} value</span>
+  </a>
+  <a href="{{ url_for('finance.medicine_sales', status='awaiting') }}">
+    <strong>{{ awaiting.line_count }} lines</strong><span>Awaiting payment · {{ '{:,.2f}'.format(awaiting.revenue) }} value</span>
+  </a>
+  <a href="{{ url_for('finance.clearances') }}">
+    <strong>{{ '{:,.2f}'.format(cleared_month.revenue) }}</strong><span>Cleared this month · revenue</span>
+  </a>
+  <div><strong>{{ '{:,.2f}'.format(cleared_month.cost) }}</strong><span>Cleared this month · cost</span></div>
+  <div><strong>{{ '{:,.2f}'.format(cleared_month.gross_profit) }}</strong><span>Cleared this month · gross profit</span></div>
+</div>
+
+<h2>Recent medicine clearances</h2>
+{% if recent_clearances %}
+<table>
+  <thead><tr><th>Clearance</th><th>Date</th><th>Lines</th><th>Cleared by</th><th class="num">Revenue</th><th class="num">Cost</th></tr></thead>
+  <tbody>{% for clearance in recent_clearances %}
+    <tr>
+      <td><a href="{{ url_for('finance.clearance_detail', clearance_id=clearance.id) }}">{{ clearance.clearance_no }}</a></td>
+      <td>{{ clearance.clearing_date.strftime('%d %b %Y') }}</td>
+      <td>{{ clearance.lines_cleared }}</td>
+      <td>{{ clearance.cleared_by_name }}</td>
+      <td class="num">{{ '{:,.2f}'.format(clearance.revenue) }}</td>
+      <td class="num">{{ '{:,.2f}'.format(clearance.cost) }}</td>
+    </tr>
+  {% endfor %}</tbody>
+</table>
+{% else %}
+<p class="empty">No medicine sales have been cleared yet.</p>
+{% endif %}
+
+<h2>Finance report</h2>
+<form method="post" class="inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="action" value="dates">
+  <label>From <input type="date" name="date_from" value="{{ date_from.isoformat() }}" required></label>
+  <label>To <input type="date" name="date_to" value="{{ date_to.isoformat() }}" required></label>
+  <button class="btn secondary">Apply dates</button>
+</form>
+
+<div class="stats">
+  <div><strong>{{ '{:,.2f}'.format(invoices.invoiced) }}</strong><span>Invoiced revenue</span></div>
+  <div><strong>{{ '{:,.2f}'.format(invoices.discounts) }}</strong><span>Authorized discounts</span></div>
+  <div><strong>{{ '{:,.2f}'.format(purchases.amount) }}</strong><span>Stock purchases received</span></div>
+  <div><strong>{{ '{:,.2f}'.format(expenses.amount) }}</strong><span>Recorded expenses</span></div>
+  <div><strong>{{ '{:,.2f}'.format(credit.amount) }}</strong><span>Outstanding patient balances</span></div>
+  <div><strong>{{ '{:,.2f}'.format(supplier_payables.amount) }}</strong><span>Currently owed to suppliers</span></div>
+  <div><strong>{{ '{:,.2f}'.format(stock.value) }}</strong><span>Current stock valuation</span></div>
+  <div><strong>{{ '{:,.2f}'.format(estimated_profit) }}</strong><span>Estimated operating result</span></div>
+</div>
+<p class="muted">Operating result is invoiced revenue less medicine cost of goods sold and recorded expenses for the selected period. It does not include unrecorded costs.</p>
+
+<div class="two-col">
+  <section>
+    <h2>Income by type</h2>
+    <table>
+      <thead><tr><th>Income type</th><th class="num">Amount</th></tr></thead>
+      <tbody>
+      {% for kind in ('consultation', 'medicine', 'lab_test', 'service') %}
+        <tr><td>{{ kind|replace('_', ' ')|title }}</td><td class="num">{{ '{:,.2f}'.format(income[kind]) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section>
+    <h2>Collections by payment method</h2>
+    <table>
+      <thead><tr><th>Method</th><th class="num">Payments</th><th class="num">Amount collected</th></tr></thead>
+      <tbody>
+      {% for method in ('cash', 'mpesa', 'card', 'other') %}
+        <tr><td>{{ method|upper if method == 'mpesa' else method|capitalize }}</td>
+          <td class="num">{{ payment_methods[method].payment_count }}</td>
+          <td class="num">{{ '{:,.2f}'.format(payment_methods[method].amount) }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<section>
+  <h2>Record an expense</h2>
+  <form method="post" class="grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="action" value="expense">
+    <label>Category
+      <select name="category" required>
+        {% for category in categories %}<option value="{{ category }}">{{ category|capitalize }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Description <input name="description" maxlength="255" required></label>
+    <label>Amount <input name="amount" type="number" min="0.01" step="0.01" required></label>
+    <label>Expense date <input name="expense_date" type="date" value="{{ today.isoformat() }}" required></label>
+    <label>Paid by
+      <select name="payment_method" required>
+        {% for method in methods %}<option value="{{ method }}">{{ method|upper if method == 'mpesa' else method|capitalize }}</option>{% endfor %}
+      </select>
+    </label>
+    <div><button class="btn">Save expense</button></div>
+  </form>
+</section>
+
+<h2>Expenses for selected dates</h2>
+{% if recent_expenses %}
+<table>
+  <thead><tr><th>Date</th><th>Category</th><th>Description</th><th>Paid by</th><th class="num">Amount</th><th>Recorded by</th></tr></thead>
+  <tbody>{% for expense in recent_expenses %}
+    <tr><td>{{ expense.expense_date.strftime('%d %b %Y') }}</td>
+      <td>{{ expense.category|capitalize }}</td><td>{{ expense.description }}</td>
+      <td>{{ expense.payment_method|upper if expense.payment_method == 'mpesa' else expense.payment_method|capitalize }}</td>
+      <td class="num">{{ '{:,.2f}'.format(expense.amount) }}</td><td>{{ expense.recorded_by }}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% else %}
+<p class="empty">No expenses were recorded for these dates.</p>
+{% endif %}
+{% endblock %}

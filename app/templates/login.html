@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Log in · {{ clinic_name }}{% endblock %}
+{% block bare %}
+<div class="login-shell">
+  <div class="login">
+    <div class="login-header">
+      <img class="login-logo" src="{{ url_for('static', filename='clinic-logo.svg') }}" alt="{{ clinic_name }}">
+      <div>
+        <p class="login-kicker">Clinic access</p>
+        <h1>Staff sign in</h1>
+      </div>
+    </div>
+    <p class="muted">Use your staff account to continue to the dashboard.</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}<p class="flash {{ category }}">{{ message }}</p>{% endfor %}
+    {% endwith %}
+    <form method="post" class="login-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>
+        <span>Username</span>
+        <input name="username" autocomplete="username" required autofocus placeholder="Enter your username">
+      </label>
+      <label>
+        <span>Password</span>
+        <input name="password" type="password" autocomplete="current-password" required placeholder="Enter your password">
+      </label>
+      <button type="submit">Log in</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

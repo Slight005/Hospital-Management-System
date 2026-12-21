@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Test catalog · {{ clinic_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Laboratory test catalog</h1><p class="muted">Maintain the active tests and their charges.</p></div>
+  <a class="btn ghost" href="{{ url_for('lab.index') }}">Back to laboratory</a>
+</div>
+
+<h2>Add a test</h2>
+<form method="post" class="grid">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Test name <input name="name" maxlength="120" required></label>
+  <label>Price <input name="price" type="number" min="0" step="0.01" required></label>
+  <label>Sample type <input name="sample_type" maxlength="50" placeholder="e.g. Blood"></label>
+  <label>Default reference range <input name="default_reference_range" maxlength="100"></label>
+  <div><button class="btn">Add test</button></div>
+</form>
+
+<div class="page-head">
+  <h2>Tests</h2>
+  {% if tests %}
+  <form method="post" action="{{ url_for('lab.clear_catalog') }}"
+        onsubmit="return confirm('Clear the entire test catalog? Tests with lab history will be kept inactive.');">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn danger">Clear catalog</button>
+  </form>
+  {% endif %}
+</div>
+{% if tests %}
+<table>
+  <thead><tr><th>Name</th><th>Sample</th><th>Default reference range</th><th class="num">Price</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for test in tests %}
+    <tr><td>{{ test.name }}</td><td>{{ test.sample_type or '—' }}</td>
+      <td>{{ test.default_reference_range or '—' }}</td>
+      <td class="num">{{ '{:,.2f}'.format(test.price) }}</td>
+      <td><span class="badge {{ 'closed' if not test.is_active }}">{{ 'Active' if test.is_active else 'Inactive' }}</span></td>
+      <td>{% if test.has_history and not test.is_active %}
+        <span class="muted">History retained</span>
+      {% else %}
+        <form method="post" action="{{ url_for('lab.delete_catalog_test', test_id=test.id) }}"
+                onsubmit="return confirm('Delete this test? Tests with lab history will be kept inactive.');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn danger">{{ 'Deactivate' if test.has_history else 'Delete' }}</button>
+        </form>
+      {% endif %}</td></tr>
+  {% endfor %}</tbody>
+</table>
+{% else %}
+<p class="empty">No laboratory tests have been added yet.</p>
+{% endif %}
+{% endblock %}

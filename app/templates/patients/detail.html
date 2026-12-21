@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}{{ patient.full_name }} · {{ clinic_name }}{% endblock %}
+{% block content %}
+{% set workflow_labels = {'awaiting_consultation':'Awaiting consultation','awaiting_investigation':'Awaiting investigation','investigation_completed':'Investigation completed','visit_completed':'Visit completed'} %}
+<div class="page-head">
+  <div><h1>{{ patient.full_name }}</h1>
+    <p class="muted">{{ patient.patient_no }} · {{ patient_age(patient) }} · {{ patient.sex|capitalize }}</p></div>
+  <div class="actions">
+    <a class="btn secondary" href="{{ url_for('patients.edit', patient_id=patient.id) }}">Edit details</a>
+    <form method="post" action="{{ url_for('patients.start_visit', patient_id=patient.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn">Start a visit</button>
+    </form>
+    {% if g.user.role == 'admin' %}
+    <form method="post" action="{{ url_for('patients.delete_patient', patient_id=patient.id) }}" class="delete-patient-form"
+          onsubmit="return confirm('Permanently delete this patient and every linked visit, laboratory result, prescription and billing record? This cannot be undone.');">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Type {{ patient.patient_no }} to confirm complete deletion
+        <input name="confirmation_patient_no" autocomplete="off" required>
+      </label>
+      <button class="btn danger">Delete patient</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<dl class="facts">
+  <div><dt>Phone</dt><dd>{{ patient.phone or '—' }}</dd></div>
+  <div><dt>Email</dt><dd>{{ patient.email or '—' }}</dd></div>
+  <div><dt>Address</dt><dd>{{ patient.address or '—' }}</dd></div>
+  <div><dt>Next of kin</dt><dd>{{ patient.next_of_kin_name or '—' }}{% if patient.next_of_kin_phone %}, {{ patient.next_of_kin_phone }}{% endif %}</dd></div>
+  <div><dt>Registered</dt><dd>{{ patient.created_at.strftime('%d %b %Y') }}</dd></div>
+</dl>
+
+<h2>Visits</h2>
+{% if visits %}
+<table>
+  <thead><tr><th>Date</th><th>Status</th>{% if clinical %}<th>Complaint</th><th>Diagnosis</th><th>Seen by</th>{% endif %}<th>Visit</th><th>Billing</th></tr></thead>
+  <tbody>
+  {% for v in visits %}
+    <tr>
+      <td>{{ v.visit_datetime.strftime('%d %b %Y, %H:%M') }}</td>
+      <td><span class="badge visit-stage {{ v.workflow_status }}">{{ workflow_labels[v.workflow_status] }}</span></td>
+      {% if clinical %}
+      <td>{{ v.presenting_complaints|truncate(50) if v.presenting_complaints else '—' }}</td>
+      <td>{{ v.diagnosis|truncate(50) if v.diagnosis else '—' }}</td>
+      <td>{{ v.clinician or '—' }}</td>
+      {% endif %}
+      <td>{% if clinical %}<a href="{{ url_for('patients.visit', visit_id=v.id) }}">{{ 'Continue' if v.status == 'open' else 'View' }}</a>{% else %}—{% endif %}</td>
+      <td>
+        {% if v.invoice_id and g.user.role in ('admin', 'cashier', 'receptionist') %}
+          <a class="btn secondary" href="{{ url_for('billing.detail', invoice_id=v.invoice_id) }}">Go to invoice</a>
+        {% elif not v.invoice_id and g.user.role in ('admin', 'receptionist') %}
+          <form method="post" action="{{ url_for('billing.start_visit_invoice', visit_id=v.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn secondary">Start invoice</button>
+          </form>
+        {% elif v.invoice_no %}
+          {{ v.invoice_no }}
+        {% else %}—{% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No visits yet. Use “Start a visit” when the patient is ready to be seen.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,10 @@
+<nav class="tabs">
+  {% for key, label, endpoint in [
+    ('overview', 'Overview', 'finance.index'),
+    ('medicine_sales', 'Medicine sales', 'finance.medicine_sales'),
+    ('clearances', 'Clearances', 'finance.clearances'),
+    ('reconciliation', 'Reconciliation', 'finance.reconciliation')
+  ] %}
+  <a href="{{ url_for(endpoint) }}" class="{{ 'on' if tab == key }}">{{ label }}</a>
+  {% endfor %}
+</nav>

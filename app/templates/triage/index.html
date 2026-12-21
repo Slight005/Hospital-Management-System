@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}Triage · {{ clinic_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Triage</h1>
+    <p class="muted">Find a patient to start or continue a triage assessment saved to their visit record.</p>
+  </div>
+  <a class="btn secondary" href="{{ url_for('patients.new') }}">Register patient</a>
+</div>
+
+<form method="get" class="search">
+  <label class="sr-only" for="triage-patient-search">Patient name or number</label>
+  <input id="triage-patient-search" name="q" value="{{ q }}" placeholder="Search by patient name or number">
+  <button class="btn secondary">Search</button>
+</form>
+
+{% if patients %}
+<table>
+  <thead><tr><th>Patient number</th><th>Patient</th><th>Action</th></tr></thead>
+  <tbody>
+  {% for patient in patients %}
+    <tr>
+      <td>{{ patient.patient_no }}</td>
+      <td>{{ patient.full_name }}</td>
+      <td>
+        <form method="post" action="{{ url_for('patients.start_visit', patient_id=patient.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="workflow" value="triage">
+          <button class="btn secondary">Open triage form</button>
+        </form>
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% elif q %}
+<p class="empty">No patient records matched that search. Check the spelling or patient number, or register the patient.</p>
+{% else %}
+<p class="empty">No patient records are available yet. Register the patient before starting triage.</p>
+{% endif %}
+{% endblock %}

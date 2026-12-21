@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% block title %}Home · {{ clinic_name }}{% endblock %}
+{% block content %}
+<section class="dashboard-intro">
+  <div>
+    <p class="eyebrow">STAFF WORKSPACE</p>
+    <h1>Your workspace</h1>
+    <p class="muted">Choose a section to continue your work at {{ clinic_name }}.</p>
+  </div>
+</section>
+
+{% if g.user.role in ('admin', 'receptionist', 'clinical_officer') %}
+<section class="search-card card" aria-labelledby="patient-search-title">
+  <div class="search-card-heading">
+    <span class="icon-tile icon-tile-primary">{{ icon('search') }}</span>
+    <div>
+      <h2 id="patient-search-title">Find a patient</h2>
+      <p class="muted">Search by patient name, patient number or phone.</p>
+    </div>
+  </div>
+  <form class="dashboard-search" method="get" action="{{ url_for('patients.index') }}" role="search">
+    <label class="visually-hidden" for="dashboard-patient-search">Patient name, number or phone</label>
+    <input id="dashboard-patient-search" type="search" name="q" placeholder="Enter a name, patient number or phone">
+    <button class="btn" type="submit">{{ icon('search') }}<span>Search</span></button>
+  </form>
+</section>
+{% endif %}
+
+<section class="overview-section" aria-labelledby="overview-title">
+  <div class="section-heading">
+    <div>
+      <h2 id="overview-title">Workspace at a glance</h2>
+      <p class="muted">A quick overview of your account and available tools.</p>
+    </div>
+  </div>
+  <div class="overview-grid">
+    <article class="overview-card card">
+      <span class="icon-tile icon-tile-primary">{{ icon('shield') }}</span>
+      <strong>{{ g.user.role.replace('_', ' ')|title }}</strong>
+      <span class="overview-label">ACCOUNT ROLE</span>
+    </article>
+    <article class="overview-card card">
+      <span class="icon-tile icon-tile-mint">{{ icon('chart') }}</span>
+      <strong>{{ nav_items|length + 1 }}</strong>
+      <span class="overview-label">AVAILABLE SECTIONS</span>
+    </article>
+    <article class="overview-card card">
+      <span class="icon-tile icon-tile-blue">{{ icon('users') }}</span>
+      <strong>{{ 'Available' if g.user.role in ('admin', 'receptionist', 'clinical_officer') else 'Restricted' }}</strong>
+      <span class="overview-label">PATIENT LOOKUP</span>
+    </article>
+    <article class="overview-card card">
+      <span class="icon-tile icon-tile-amber">{{ icon('receipt') }}</span>
+      <strong>{{ clinic_name }}</strong>
+      <span class="overview-label">YOUR CLINIC</span>
+    </article>
+  </div>
+</section>
+
+<section class="workspace-section" aria-labelledby="sections-title">
+  <div class="section-heading">
+    <div>
+      <h2 id="sections-title">Your sections</h2>
+      <p class="muted">Open one of the tools available to your account.</p>
+    </div>
+  </div>
+  <div class="home-modules">
+    {% set icon_names = {'Patients':'users','Triage':'heart-pulse','Consultation':'stethoscope','Pharmacy':'pills','Laboratory':'flask','Billing':'receipt','Finance':'chart','Staff & audit':'shield'} %}
+    {% for label, href in nav_items %}
+    <a class="home-module card" href="{{ href }}">
+      <span class="icon-tile icon-tile-primary">{{ icon(icon_names[label]) }}</span>
+      <span class="home-module-copy">
+        <strong>{{ label }}</strong>
+        {% if label == 'Patients' %}
+          <span>Register patients and manage visits and medical records.</span>
+        {% elif label == 'Pharmacy' %}
+          <span>Manage medicines, prescriptions, stock and sales.</span>
+        {% elif label == 'Triage' %}
+          <span>Assess patients, check vital signs and prioritize care.</span>
+        {% elif label == 'Consultation' %}
+          <span>Review patient history, diagnose and plan treatment.</span>
+        {% elif label == 'Laboratory' %}
+          <span>Process test requests, record results and release reports.</span>
+        {% elif label == 'Billing' %}
+          <span>Review invoices, record payments and print receipts.</span>
+        {% elif label == 'Finance' %}
+          <span>Review collections, expenses and financial summaries.</span>
+        {% elif label == 'Staff & audit' %}
+          <span>Manage staff accounts and review activity.</span>
+        {% endif %}
+      </span>
+      <span class="home-module-arrow">{{ icon('arrow') }}</span>
+    </a>
+    {% else %}
+    <p class="empty">No sections are currently available for this account. Contact an administrator if you need access.</p>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="activity-card card" aria-labelledby="activity-title">
+  <div class="section-heading">
+    <div>
+      <h2 id="activity-title">Recent activity</h2>
+      <p class="muted">Recent visits, receipts and stock alerts.</p>
+    </div>
+  </div>
+  <div class="activity-empty">
+    <span class="icon-tile icon-tile-mint">{{ icon('bell') }}</span>
+    <p>Activity summaries are not available on this dashboard yet.</p>
+  </div>
+</section>
+{% endblock %}

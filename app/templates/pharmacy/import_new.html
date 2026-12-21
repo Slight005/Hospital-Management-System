@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Import stock · {{ clinic_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Import stock</h1>
+    <p class="muted">Upload a completed spreadsheet to validate stock before saving anything.</p>
+  </div>
+  <a class="btn secondary" href="{{ url_for('pharmacy.stock_import_history') }}">Import history</a>
+</div>
+{% include "pharmacy/_tabs.html" %}
+
+{% if errors %}
+<div class="flash error" role="alert"><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+<section class="import-help">
+  <h2>How it works</h2>
+  <ol>
+    <li>Download the Excel or CSV template, replace or delete the marked example row, and fill in one batch per row.</li>
+    <li>Upload your file. The preview checks every row and saves no stock.</li>
+    <li>Review the results, download errors if needed, then choose to import valid rows.</li>
+  </ol>
+  <p class="muted">Maximum file size: 16 MB. Up to 10,000 non-empty rows. Existing products are matched by barcode/SKU, then name, strength and form. Expiry dates must be in the future. A blank buying price is recorded as 0.00 and flagged.</p>
+  <div class="actions">
+    <a class="btn secondary" href="{{ url_for('pharmacy.stock_import_template', file_format='xlsx') }}">Download Excel template</a>
+    <a class="btn secondary" href="{{ url_for('pharmacy.stock_import_template', file_format='csv') }}">Download CSV template</a>
+  </div>
+</section>
+
+<form class="import-upload-card" method="post" enctype="multipart/form-data" id="stock-import-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label class="import-dropzone" for="stock-import-file" id="stock-import-dropzone">
+    <span class="import-upload-icon" aria-hidden="true">↑</span>
+    <strong>Choose a stock file or drop it here</strong>
+    <span class="muted">CSV or Excel workbook (.xlsx)</span>
+    <span class="import-file-name" id="stock-import-filename">No file selected</span>
+    <input id="stock-import-file" type="file" name="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+  </label>
+  <div class="import-submit-row">
+    <span class="muted">Nothing is saved until you approve the preview.</span>
+    <button class="btn" type="submit">Upload and preview</button>
+  </div>
+  <div class="import-upload-progress" id="stock-import-progress" hidden role="status">
+    <progress></progress><span>Uploading and validating your file…</span>
+  </div>
+</form>
+<script src="{{ url_for('static', filename='stock-import.js') }}" defer></script>
+{% endblock %}

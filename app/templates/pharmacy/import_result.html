@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}Stock import result · {{ clinic_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Stock import result</h1><p class="muted">{{ record.source_filename }} · Import #{{ record.id }}</p></div>
+  <span class="import-status {{ record.status }}">{{ record.status|title }}</span>
+</div>
+{% include "pharmacy/_tabs.html" %}
+
+{% if record.status == 'imported' %}
+<div class="flash ok" role="status">The valid stock rows were saved. Every imported batch has a stock movement linked to this import.</div>
+{% elif record.status == 'failed' %}
+<div class="flash error" role="alert">The import failed. The database transaction was rolled back, so no stock was changed.</div>
+{% endif %}
+
+<section class="import-result-card">
+  <h2>Summary</h2>
+  <div class="import-summary import-result-summary">
+    <article><strong>{{ record.total_rows }}</strong><span>Total rows</span></article>
+    <article class="summary-valid"><strong>{{ record.valid_rows }}</strong><span>Valid rows</span></article>
+    <article><strong>{{ record.created_count }}</strong><span>New medicines</span></article>
+    <article><strong>{{ record.updated_count }}</strong><span>Existing medicines updated</span></article>
+    <article class="summary-errors"><strong>{{ record.skipped_count }}</strong><span>Skipped rows</span></article>
+    <article class="summary-errors"><strong>{{ record.failed_count }}</strong><span>Failed rows</span></article>
+  </div>
+  {% if record.error_rows %}
+  <p><a href="{{ url_for('pharmacy.stock_import_errors', import_id=record.id) }}">Download the error report</a></p>
+  {% endif %}
+  <div class="actions">
+    <a class="btn" href="{{ url_for('pharmacy.medicines') }}">Go to stock list</a>
+    <a class="btn secondary" href="{{ url_for('pharmacy.stock_import_history') }}">Import history</a>
+  </div>
+</section>
+{% endblock %}

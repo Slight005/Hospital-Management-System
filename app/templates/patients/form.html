@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · {{ clinic_name }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+
+{% if errors %}
+<div class="flash error"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+{% if duplicate %}
+<div class="flash warn">
+  <p>A patient with this name and phone number already exists:
+    <a href="{{ url_for('patients.detail', patient_id=duplicate.id) }}">{{ duplicate.full_name }} ({{ duplicate.patient_no }})</a>.</p>
+  <label class="check"><input type="checkbox" name="confirm_duplicate" form="patient-form" value="1">
+    This is a different person. Register anyway.</label>
+</div>
+{% endif %}
+
+<form method="post" id="patient-form" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid">
+    <label class="wide">Full name <input name="full_name" value="{{ values.get('full_name') or '' }}" required maxlength="120" autofocus></label>
+    <label>Sex
+      <select name="sex" required>
+        <option value="">Choose…</option>
+        {% for s in ['male','female','other'] %}<option value="{{ s }}" {{ 'selected' if values.get('sex') == s }}>{{ s|capitalize }}</option>{% endfor %}
+      </select>
+    </label>
+    <label>Date of birth <input type="date" name="date_of_birth" value="{{ values.get('date_of_birth') or '' }}"></label>
+    <label>Age (only if the date of birth is not known) <input type="number" name="age_years" min="0" max="120" value="{{ values.get('age_years') if values.get('age_years') is not none else '' }}"></label>
+    <label>Phone <input name="phone" inputmode="tel" value="{{ values.get('phone') or '' }}" placeholder="0712345678"></label>
+    <label>Email <input type="email" name="email" value="{{ values.get('email') or '' }}"></label>
+    <label class="wide">Address <input name="address" value="{{ values.get('address') or '' }}"></label>
+    <label>Next of kin <input name="next_of_kin_name" value="{{ values.get('next_of_kin_name') or '' }}"></label>
+    <label>Next of kin phone <input name="next_of_kin_phone" inputmode="tel" value="{{ values.get('next_of_kin_phone') or '' }}"></label>
+  </div>
+  <div class="actions">
+    <button class="btn">{{ submit_label }}</button>
+    <a class="btn ghost" href="{{ url_for('patients.index') }}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

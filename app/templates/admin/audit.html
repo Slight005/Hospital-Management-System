@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Activity log · {{ clinic_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Activity log</h1><p class="muted">Latest 200 recorded sign-ins and staff actions.</p></div>
+  <a class="btn secondary" href="{{ url_for('admin.staff') }}">Back to staff</a>
+</div>
+
+<form method="get" class="inline-form">
+  <label>Action <input name="action" value="{{ action }}" maxlength="60" placeholder="e.g. create, login"></label>
+  <label>Record type <input name="entity" value="{{ entity }}" maxlength="40" placeholder="e.g. user, invoice"></label>
+  <button class="btn secondary">Filter</button>
+  <a class="btn ghost" href="{{ url_for('admin.audit_log') }}">Clear</a>
+</form>
+
+{% if entries %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Date and time</th><th>Staff member</th><th>Action</th><th>Record</th><th>Details</th><th>IP address</th></tr></thead>
+  <tbody>{% for entry in entries %}
+    <tr>
+      <td>{{ entry.created_at.strftime('%d %b %Y, %H:%M:%S') }}</td>
+      <td>{{ entry.user_name or 'Deleted staff' }}{% if entry.username %}<br><small>@{{ entry.username }}</small>{% endif %}</td>
+      <td>{{ entry.action|replace('_', ' ')|title }}</td>
+      <td>{{ entry.entity or '—' }}{% if entry.entity_id %} #{{ entry.entity_id }}{% endif %}</td>
+      <td class="audit-details">{{ entry.details if entry.details else '—' }}</td>
+      <td>{{ entry.ip_address or '—' }}</td>
+    </tr>
+  {% endfor %}</tbody>
+</table>
+</div>
+{% else %}
+<p class="empty">No activity matched these filters.</p>
+{% endif %}
+{% endblock %}

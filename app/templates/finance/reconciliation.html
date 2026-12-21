@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Reconciliation · Finance{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Medicine reconciliation</h1><p class="muted">Compare medicine stock movements against the medicine units invoiced for a date range.</p></div>
+</div>
+{% include "finance/_tabs.html" %}
+
+<form method="post" class="inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>From <input type="date" name="date_from" value="{{ date_from.isoformat() }}" required></label>
+  <label>To <input type="date" name="date_to" value="{{ date_to.isoformat() }}" required></label>
+  <button class="btn secondary">Reconcile</button>
+</form>
+
+{% if mismatches %}
+<p class="flash error">Found {{ mismatches|length }} medicine quantity mismatch{{ '' if mismatches|length == 1 else 'es' }}.</p>
+{% else %}
+<p class="flash ok">Everything matches.</p>
+{% if not rows %}<p class="muted">No medicine sales or stock movements were found for these dates.</p>{% endif %}
+{% endif %}
+
+{% if rows %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Medicine</th><th class="num">Units taken from stock</th><th class="num">Units on invoices</th><th class="num">Difference</th></tr></thead>
+  <tbody>{% for row in rows %}
+    <tr class="{{ 'mismatch' if row.difference != 0 }}">
+      <td>{{ row.name }}{% if row.strength %} {{ row.strength }}{% endif %}{% if row.form %} {{ row.form }}{% endif %}</td>
+      <td class="num">{{ row.stock_units }}</td>
+      <td class="num">{{ row.invoice_units }}</td>
+      <td class="num">{{ row.difference }}</td>
+    </tr>
+  {% endfor %}</tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

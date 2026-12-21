@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Suppliers · {{ clinic_name }}{% endblock %}
+{% block content %}
+<h1>Suppliers</h1>
+{% include "pharmacy/_tabs.html" %}
+{% if errors %}<div class="flash error"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+{% if rows %}
+<table>
+  <thead><tr><th>Name</th><th>Contact person</th><th>Phone</th><th>Email</th></tr></thead>
+  <tbody>{% for s in rows %}<tr class="{{ 'dim' if not s.is_active }}"><td>{{ s.name }}</td><td>{{ s.contact_person or '—' }}</td><td>{{ s.phone or '—' }}</td><td>{{ s.email or '—' }}</td></tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="empty">No suppliers yet. Add one below.</p>{% endif %}
+<h2>Add a supplier</h2>
+<form method="post" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid">
+    <label>Name <input name="name" value="{{ values.get('name') or '' }}" required maxlength="120"></label>
+    <label>Contact person <input name="contact_person" value="{{ values.get('contact_person') or '' }}"></label>
+    <label>Phone <input name="phone" value="{{ values.get('phone') or '' }}"></label>
+    <label>Email <input type="email" name="email" value="{{ values.get('email') or '' }}"></label>
+  </div>
+  <div class="actions"><button class="btn">Add supplier</button></div>
+</form>
+{% endblock %}

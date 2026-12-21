@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Prescriptions · {{ clinic_name }}{% endblock %}
+{% block content %}
+<h1>Prescriptions waiting</h1>
+{% include "pharmacy/_tabs.html" %}
+{% if rows %}
+<table>
+  <thead><tr><th>Patient</th><th>Medicine</th><th class="num">Quantity</th><th>Instructions</th><th class="num">In stock</th><th></th></tr></thead>
+  <tbody>{% for rx in rows %}<tr>
+    <td>{{ rx.full_name }}<br><small>{{ rx.patient_no }} · {{ rx.visit_datetime.strftime('%d %b, %H:%M') }}</small></td>
+    <td>{{ med_label(rx) }}</td><td class="num">{{ rx.quantity }}</td><td>{{ rx.dosage_instructions or '—' }}</td>
+    <td class="num">{{ rx.available|int }}</td>
+    <td>{% if rx.available >= rx.quantity %}
+      <form method="post" action="{{ url_for('pharmacy.dispense', rx_id=rx.id) }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn">Dispense</button></form>
+      {% else %}<span class="tag out">Not enough stock</span>{% endif %}</td>
+  </tr>{% endfor %}</tbody>
+</table>
+{% else %}<p class="empty">No prescriptions are waiting.</p>{% endif %}
+{% endblock %}

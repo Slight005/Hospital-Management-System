@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Medicines · {{ clinic_name }}{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Medicines</h1>
+  <div class="actions">
+    <a class="btn secondary" href="{{ url_for('pharmacy.stock_import_new') }}">Import stock</a>
+    <a class="btn" href="{{ url_for('pharmacy.medicine_new') }}">Add a medicine</a>
+  </div></div>
+{% include "pharmacy/_tabs.html" %}
+<form method="get" class="search">
+  <input name="q" value="{{ q }}" placeholder="Search by name or brand" autofocus>
+  <button class="btn secondary">Search</button>
+  {% if q %}<a class="btn ghost" href="{{ url_for('pharmacy.medicines') }}">Clear</a>{% endif %}
+</form>
+{% if meds %}
+<table>
+  <thead><tr><th>Medicine</th><th>Brand</th><th class="num">In stock</th><th class="num">Price</th><th>Next expiry</th><th>Alerts</th></tr></thead>
+  <tbody>
+  {% for m in meds %}
+    <tr class="{{ 'dim' if not m.is_active }}">
+      <td><a href="{{ url_for('pharmacy.medicine_detail', medicine_id=m.id) }}">{{ med_label(m) }}</a>{% if not m.is_active %} <span class="tag">Inactive</span>{% endif %}</td>
+      <td>{{ m.brand or '—' }}</td>
+      <td class="num">{{ m.sellable|int }}</td>
+      <td class="num">{{ '{:,.2f}'.format(m.selling_price) }}</td>
+      <td>{{ m.next_expiry.strftime('%d %b %Y') if m.next_expiry else '—' }}</td>
+      <td>{% for cls, text in m.flags %}<span class="tag {{ cls }}">{{ text }}</span> {% endfor %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% elif q %}<p class="empty">No medicine matches “{{ q }}”.</p>
+{% else %}<p class="empty">No medicines yet. <a href="{{ url_for('pharmacy.medicine_new') }}">Add the first one</a>.</p>{% endif %}
+{% endblock %}

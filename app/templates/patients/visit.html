@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Visit · {{ patient.full_name }} · {{ clinic_name }}{% endblock %}
+{% block content %}
+{% set is_open = visit.status == 'open' %}
+{% set workflow_labels = {'awaiting_consultation':'Awaiting consultation','awaiting_investigation':'Awaiting investigation','investigation_completed':'Investigation completed','visit_completed':'Visit completed'} %}
+<div class="page-head">
+  <div><h1>{{ patient.full_name }}</h1>
+    <p class="muted">{{ patient.patient_no }} · {{ patient_age(patient) }} · {{ patient.sex|capitalize }}
+      · Visit of {{ visit.visit_datetime.strftime('%d %b %Y, %H:%M') }}
+      <span class="badge {{ visit.status }}">{{ 'Open' if is_open else 'Closed' }}</span>
+      <span class="badge visit-stage {{ visit.workflow_status }}">{{ workflow_labels[visit.workflow_status] }}</span></p></div>
+  <a class="btn ghost" href="{{ url_for('patients.detail', patient_id=patient.id) }}">Back to patient</a>
+</div>
+
+{% if visit.adjustment_reason and is_open %}<p class="flash warn"><strong>Adjustment reason:</strong> {{ visit.adjustment_reason }} Changes are audit logged.</p>{% endif %}
+{% if errors %}<div class="flash error"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+
+{% if is_open %}<form method="post" class="stack" id="visit-notes-form">{% else %}<div class="stack">{% endif %}
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="section" value="{{ section }}">
+
+  <h2 id="consultation">Consultation</h2>
+
+  <h3>Review vital signs</h3>
+  <div class="grid vitals">
+    {% set units = {'temperature_c':'°C','bp_systolic':'mmHg','bp_diastolic':'mmHg','pulse_bpm':'per min','resp_rate':'per min','spo2_percent':'%','weight_kg':'kg','height_cm':'cm'} %}
+    {% for key, label, low, high, whole in vitals %}
+    {% if key == 'bp_systolic' %}
+    {% set bp_sys = values.get('bp_systolic') %}
+    {% set bp_dia = values.get('bp_diastolic') %}
+    {% set bp_value = values.get('blood_pressure') %}
+    {% if bp_value is none %}
+      {% set bp_value = (bp_sys|string ~ '/' ~ bp_dia|string) if bp_sys is not none and bp_dia is not none else (bp_sys|string if bp_sys is not none else '') %}
+    {% endif %}
+    <label>Blood pressure <small>(systolic/diastolic, mmHg)</small>
+      <input name="blood_pressure" inputmode="text" placeholder="120/80" value="{{ bp_value }}" {{ '' if is_open else 'readonly' }}>
+    </label>
+    {% elif key != 'bp_diastolic' %}
+    <label>{{ label }} <small>({{ units[key] }})</small>
+      <input name="{{ key }}" inputmode="decimal" value="{{ values.get(key) if values.get(key) is not none else '' }}" {{ '' if is_open else 'readonly' }}>
+    </label>
+    {% endif %}
+    {% endfor %}
+  </div>
+
+  <label>Priority category
+    <select name="triage_category" {{ '' if is_open else 'disabled' }}>
+      <option value="">Choose a category…</option>
+      {% for category, label in [('yellow','Urgent'),('green','Less urgent')] %}
+      <option value="{{ category }}" {{ 'selected' if values.get('triage_category') == category else '' }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  <h3>Chief complaint and history</h3>
+  <label>Chief complaint
+    <textarea name="presenting_complaints" rows="3" {{ '' if is_open else 'readonly' }}>{{ values.get('presenting_complaints') or '' }}</textarea>
+  </label>
+  <label>History of presenting illness (HPI)
+    <textarea name="clinical_history" rows="4" {{ '' if is_open else 'readonly' }}>{{ values.get('clinical_history') or '' }}</textarea>
+  </label>
+
+  <h3>Past medical and surgical history (PMH/PSSH)</h3>
+  <div class="grid">
+    <label>Past medical history
+      <textarea name="consult_past_illnesses" rows="3" {{ '' if is_open else 'readonly' }}>{{ values.get('consult_past_illnesses') or '' }}</textarea>
+    </label>
+    <label>Past surgical history
+      <textarea name="consult_past_surgical_history" rows="3" {{ '' if is_open else 'readonly' }}>{{ values.get('consult_past_surgical_history') or '' }}</textarea>
+    </label>
+  </div>
+  <label>Pre-medication / current medication
+    <textarea name="consult_current_medications" rows="3" {{ '' if is_open else 'readonly' }}>{{ values.get('consult_current_medications') or '' }}</textarea>
+  </label>
+
+  <h3>Examination</h3>
+  <label>General examination
+    <textarea name="examination_findings" rows="3" {{ '' if is_open else 'readonly' }}>{{ values.get('examination_findings') or '' }}</textarea>
+  </label>
+  <label>Local examination
+    <textarea name="local_examination" rows="3" {{ '' if is_open else 'readonly' }}>{{ values.get('local_examination') or '' }}</textarea>
+  </label>
+
+  <h3>Impression</h3>
+  <label>Clinical impression / diagnosis
+    <textarea name="diagnosis" rows="3" {{ '' if is_open else 'readonly' }}>{{ values.get('diagnosis') or '' }}</textarea>
+  </label>
+  {% if is_open %}
+  <div class="actions">
+    <button class="btn secondary" name="action" value="save">{{ 'Save adjustment' if visit.adjustment_reason else 'OK' }}</button>
+  </div>
+  <p class="muted">Save the consultation notes first. Laboratory requests and drug orders are completed below before the visit can be closed.</p>
+  {% else %}
+  <p class="muted">This visit is closed, so the notes are read-only.</p>
+  <form method="post" action="{{ url_for('patients.reopen_for_adjustment', visit_id=visit.id) }}" class="stack"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><label>Reason for adjustment<textarea name="reason" rows="2" minlength="10" maxlength="500" required></textarea></label><button class="btn secondary">Reopen for adjustment</button></form>
+{% endif %}
+{% if is_open %}</form>{% else %}</div>{% endif %}
+
+<h2 id="laboratory">Departmental requests: Laboratory</h2>
+{% if lab_requests %}
+<table>
+  <thead><tr><th>Request no.</th><th>Date</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for item in lab_requests %}
+    <tr><td>{{ item.request_no }}</td><td>{{ item.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+      <td><span class="badge">{{ item.status|replace('_', ' ')|capitalize }}</span></td>
+      <td><a href="{{ url_for('lab.detail', request_id=item.id) }}">{{ 'View report' if item.status == 'released' else 'Record / save results' }}</a></td></tr>
+  {% endfor %}</tbody>
+</table>
+{% else %}<p class="muted">No laboratory tests have been requested for this visit.</p>{% endif %}
+
+{% if is_open and g.user.role in ('admin', 'clinical_officer') %}
+  {% if lab_tests %}
+  <form method="post" action="{{ url_for('lab.create_request') }}" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="visit_id" value="{{ visit.id }}">
+    <h3>Request tests</h3>
+    <div class="grid">
+      {% for test in lab_tests %}
+      <label class="check"><input type="checkbox" name="test_ids" value="{{ test.id }}">
+        <span>{{ test.name }}{% if test.sample_type %} <small>({{ test.sample_type }})</small>{% endif %} · {{ '{:,.2f}'.format(test.price) }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    <div><button class="btn secondary">Create lab request and add charges</button></div>
+  </form>
+  {% else %}
+  <p class="muted">No active tests are available. Ask a laboratory technician to add tests to the catalog.</p>
+  {% endif %}
+{% endif %}
+
+{% if is_open and visit.workflow_status == 'awaiting_investigation' %}
+<section class="investigation-completion" aria-labelledby="investigation-heading">
+  <h3 id="investigation-heading">Investigation review</h3>
+  <p class="muted">Release every laboratory result above before marking this investigation as completed.</p>
+  <button class="btn secondary" form="visit-notes-form" name="action" value="complete_investigation">Mark investigation completed</button>
+</section>
+{% endif %}
+
+<h2 id="prescriptions">Drug orders</h2>
+{% if prescriptions %}
+<table>
+  <thead><tr><th>Medicine</th><th>Quantity</th><th>Instructions</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for rx in prescriptions %}
+    <tr>
+      <td>{{ med_label(rx) }}</td><td>{{ rx.quantity }}</td><td>{{ rx.dosage_instructions or '—' }}</td>
+      <td><span class="badge {{ 'closed' if rx.status != 'pending' }}">{{ {'pending':'At pharmacy','dispensed':'Dispensed','cancelled':'Removed'}[rx.status] }}</span></td>
+      <td>{% if rx.status == 'pending' %}
+        <form method="post" action="{{ url_for('patients.cancel_prescription', rx_id=rx.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="link-btn">Remove</button></form>
+      {% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}<p class="muted">No medicines prescribed yet.</p>{% endif %}
+
+{% if is_open %}
+<form method="post" action="{{ url_for('patients.add_prescription', visit_id=visit.id) }}" class="inline-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Medicine
+    <select name="medicine_id" required>
+      <option value="">Choose…</option>
+      {% for m in medicines %}<option value="{{ m.id }}">{{ med_label(m) }} ({{ m.in_stock|int }} in stock)</option>{% endfor %}
+    </select>
+  </label>
+  <label>Quantity <input name="quantity" type="number" min="1" max="1000" required></label>
+  <label class="grow">How to take it <input name="dosage_instructions" maxlength="255" placeholder="e.g. 1 tablet three times a day for 5 days"></label>
+  <button class="btn secondary">Add medicine</button>
+</form>
+{% endif %}
+
+{% if is_open and (visit.adjustment_reason or visit.workflow_status in ('awaiting_consultation', 'investigation_completed')) %}
+<section class="visit-completion" aria-labelledby="completion-heading">
+  <h2 id="completion-heading">Visit completion</h2>
+  {% if visit.adjustment_reason %}
+    <p class="muted">Review the saved notes, laboratory requests and drug orders, then finish this audited adjustment.</p>
+    <button class="btn" form="visit-notes-form" name="action" value="complete_visit">Save and complete adjustment</button>
+  {% elif visit.workflow_status == 'awaiting_consultation' %}
+    <p class="muted">Create any needed laboratory request above, then send the visit for investigation. A diagnosis is required when completing a visit.</p>
+    <button class="btn secondary" form="visit-notes-form" name="action" value="send_for_investigation">Send for investigation</button>
+    <button class="btn" form="visit-notes-form" name="action" value="complete_visit">Complete visit</button>
+  {% elif visit.workflow_status == 'investigation_completed' %}
+    <p class="muted">Confirm the diagnosis, laboratory results and drug orders before closing the visit.</p>
+    <button class="btn" form="visit-notes-form" name="action" value="complete_visit">Complete visit</button>
+  {% endif %}
+  <a class="btn ghost" href="{{ url_for('patients.detail', patient_id=patient.id) }}">Cancel</a>
+</section>
+{% elif is_open %}
+<a class="btn ghost" href="{{ url_for('patients.detail', patient_id=patient.id) }}">Cancel</a>
+{% endif %}
+
+{% endblock %}

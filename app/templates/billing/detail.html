@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+{% block title %}{{ invoice.invoice_no }} · Billing{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>{{ invoice.invoice_no }}</h1>
+    <p class="muted">Created {{ invoice.created_at.strftime('%d %b %Y, %H:%M') }} ·
+      <span class="badge {{ 'closed' if invoice.status == 'void' }}">{{ invoice.status|capitalize }}</span></p></div>
+  <a class="btn secondary" href="{{ url_for('billing.index') }}">Back to invoices</a>
+</div>
+
+<dl class="facts">
+  <div><dt>Patient</dt><dd>{{ invoice.patient_name or invoice.walk_in_name or 'Walk-in' }}</dd></div>
+  <div><dt>Patient number</dt><dd>{{ invoice.patient_no or '—' }}</dd></div>
+  {% if invoice.phone %}<div><dt>Phone</dt><dd>{{ invoice.phone }}</dd></div>{% endif %}
+  <div><dt>Invoice number</dt><dd>{{ invoice.invoice_no }}</dd></div>
+</dl>
+
+<h2>Charges</h2>
+{% if lines %}
+<table>
+  <thead><tr><th>Type</th><th>Description</th><th class="num">Quantity</th><th class="num">Unit price</th><th class="num">Line total</th></tr></thead>
+  <tbody>
+  {% for line in lines %}
+    <tr>
+      <td>{{ line.item_type|replace('_', ' ')|capitalize }}</td>
+      <td>{{ line.description }}{% if line.item_type == 'medicine' %} <span class="tag">Pharmacy</span>{% if line.clearance_id %} <span class="badge cleared">Cleared</span>{% endif %}{% endif %}</td>
+      <td class="num">{{ line.quantity }}</td>
+      <td class="num">{{ '{:,.2f}'.format(line.unit_price) }}</td>
+      <td class="num">{{ '{:,.2f}'.format(line.line_total) }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No charge lines have been added to this invoice.</p>
+{% endif %}
+
+<dl class="facts billing-totals">
+  <div><dt>Subtotal</dt><dd>{{ '{:,.2f}'.format(invoice.subtotal) }}</dd></div>
+  <div><dt>Discount</dt><dd>{{ '{:,.2f}'.format(invoice.discount_amount) }}</dd></div>
+  <div><dt>Total</dt><dd><strong>{{ '{:,.2f}'.format(invoice.total) }}</strong></dd></div>
+  <div><dt>Paid</dt><dd>{{ '{:,.2f}'.format(invoice.amount_paid) }}</dd></div>
+  <div><dt>Balance</dt><dd><strong>{{ '{:,.2f}'.format(invoice.balance) }}</strong></dd></div>
+</dl>
+
+{% if invoice.status in ('unpaid', 'partial') %}
+<div class="two-col">
+  <section>
+    <h2>Add a charge</h2>
+    <form method="post" action="{{ url_for('billing.add_charge', invoice_id=invoice.id) }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Charge type
+        <select name="item_type" required><option value="consultation">Consultation</option><option value="service">Service</option></select>
+      </label>
+      <label>Description <input name="description" maxlength="255" required></label>
+      <div class="inline-form">
+        <label>Quantity <input name="quantity" type="number" min="1" max="100000" value="1" required></label>
+        <label>Unit price <input name="unit_price" inputmode="decimal" placeholder="0.00" required></label>
+        <button class="btn secondary">Add charge</button>
+      </div>
+    </form>
+    {% if invoice.visit_id and not consultation_added %}
+    <form method="post" action="{{ url_for('billing.add_consultation', invoice_id=invoice.id) }}" class="inline-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn ghost">Add consultation fee ({{ '{:,.2f}'.format(consultation_fee) }})</button>
+    </form>
+    {% endif %}
+  </section>
+
+  {% if invoice.balance > 0 %}
+  <section>
+    <h2>Record payment</h2>
+    <form method="post" action="{{ url_for('billing.record_payment', invoice_id=invoice.id) }}" class="stack">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <label>Amount <input name="amount" inputmode="decimal" placeholder="0.00" required></label>
+      <label>Payment method
+        <select name="method" required><option value="cash">Cash</option><option value="card">Card</option><option value="other">Other</option></select>
+      </label>
+      <label>Reference (optional) <input name="reference" maxlength="60"></label>
+      <button class="btn">Record payment</button>
+    </form>
+  </section>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if g.user.role == 'admin' %}
+<section class="admin-actions">
+  <h2>Administrator actions</h2>
+  {% if invoice.status in ('unpaid', 'partial') %}
+  <form method="post" action="{{ url_for('billing.apply_discount', invoice_id=invoice.id) }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Discount amount <input name="discount_amount" inputmode="decimal" value="{{ '{:.2f}'.format(invoice.discount_amount) }}" required></label>
+    <button class="btn secondary">Apply discount</button>
+  </form>
+  {% endif %}
+  {% if invoice.status != 'void' and not payments and not lines|selectattr('item_type', 'equalto', 'medicine')|list %}
+  <form method="post" action="{{ url_for('billing.void_invoice', invoice_id=invoice.id) }}" class="inline-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="grow">Reason for voiding <input name="reason" maxlength="500" required></label>
+    <button class="btn secondary">Void invoice</button>
+  </form>
+  {% endif %}
+</section>
+{% endif %}
+
+<h2>Payments</h2>
+{% if payments %}
+<table>
+  <thead><tr><th>Date</th><th>Method</th><th>Reference</th><th>Received by</th><th class="num">Amount</th><th>Receipt</th></tr></thead>
+  <tbody>
+  {% for payment in payments %}
+    <tr>
+      <td>{{ payment.paid_at.strftime('%d %b %Y, %H:%M') }}</td>
+      <td>{{ payment.method|capitalize }}</td>
+      <td>{{ payment.reference or '—' }}</td>
+      <td>{{ payment.received_by }}</td>
+      <td class="num">{{ '{:,.2f}'.format(payment.amount) }}</td>
+      <td>{% if payment.receipt_id %}<a href="{{ url_for('billing.receipt', receipt_id=payment.receipt_id) }}">{{ payment.receipt_no }}</a>{% else %}—{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p class="empty">No payments have been recorded.</p>
+{% endif %}
+{% endblock %}

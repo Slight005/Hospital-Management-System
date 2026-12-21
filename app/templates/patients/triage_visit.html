@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}Triage · {{ patient.full_name }}{% endblock %}
+{% block content %}
+{% set is_open = visit.status == 'open' %}
+{% if errors %}
+<div class="flash error"><ul>{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>
+{% endif %}
+
+<form method="post" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="section" value="triage">
+
+  <h2>Review vital signs</h2>
+  <div class="grid vitals">
+    {% set units = {'temperature_c':'°C','bp_systolic':'mmHg','bp_diastolic':'mmHg','pulse_bpm':'per min','resp_rate':'per min','spo2_percent':'%','weight_kg':'kg','height_cm':'cm'} %}
+    {% for key, label, low, high, whole in vitals %}
+    {% if key == 'bp_systolic' %}
+    {% set bp_sys = values.get('bp_systolic') %}
+    {% set bp_dia = values.get('bp_diastolic') %}
+    {% set bp_value = values.get('blood_pressure') %}
+    {% if bp_value is none %}
+      {% set bp_value = (bp_sys|string ~ '/' ~ bp_dia|string) if bp_sys is not none and bp_dia is not none else (bp_sys|string if bp_sys is not none else '') %}
+    {% endif %}
+    <label>Blood pressure <small>(systolic/diastolic, mmHg)</small>
+      <input name="blood_pressure" inputmode="text" placeholder="120/80"
+             value="{{ bp_value }}"
+             {{ '' if is_open else 'readonly' }}>
+    </label>
+    {% elif key != 'bp_diastolic' %}
+    <label>{{ label }} <small>({{ units[key] }})</small>
+      <input name="{{ key }}" inputmode="decimal"
+             value="{{ values.get(key) if values.get(key) is not none else '' }}"
+             {{ '' if is_open else 'readonly' }}>
+    </label>
+    {% endif %}
+    {% endfor %}
+  </div>
+
+  <label>Priority category
+    <select name="triage_category" {{ '' if is_open else 'disabled' }}>
+      <option value="">Choose a category…</option>
+      {% for category, label in [('yellow', 'Urgent'), ('green', 'Less urgent')] %}
+      <option value="{{ category }}" {{ 'selected' if values.get('triage_category') == category else '' }}>{{ label }}</option>
+      {% endfor %}
+    </select>
+  </label>
+
+  {% if is_open %}
+  <div class="actions">
+    <button class="btn" name="action" value="save">Save triage</button>
+  </div>
+  {% else %}
+  <p class="muted">This visit is closed, so the triage details are read-only.</p>
+  {% endif %}
+</form>
+{% endblock %}

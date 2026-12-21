@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Laboratory · {{ clinic_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Laboratory</h1><p class="muted">Requests, results and released reports.</p></div>
+  {% if g.user.role in ('admin', 'lab_technician') %}
+  <a class="btn secondary" href="{{ url_for('lab.catalog') }}">Manage test catalog</a>
+  {% endif %}
+</div>
+
+{% if visits %}
+<section>
+  <h2>Request tests for an open visit</h2>
+  {% if tests %}
+  <form method="post" action="{{ url_for('lab.create_request') }}" id="lab-request-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Patient visit
+      <select name="visit_id" required>
+        <option value="">Choose a visit…</option>
+        {% for visit in visits %}
+        <option value="{{ visit.id }}">{{ visit.patient_no }} · {{ visit.patient_name }} · {{ visit.visit_datetime.strftime('%d %b %Y %H:%M') }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="grid">
+      {% for test in tests %}
+      <label class="check">
+        <input type="checkbox" name="test_ids" value="{{ test.id }}">
+        <span>{{ test.name }}{% if test.sample_type %} <small>({{ test.sample_type }})</small>{% endif %} · {{ '{:,.2f}'.format(test.price) }}</span>
+      </label>
+      {% endfor %}
+    </div>
+    <button class="btn">Create request</button>
+  </form>
+  {% else %}
+  <p class="empty">There are no active tests in the catalog yet. A laboratory technician can add them.</p>
+  {% endif %}
+</section>
+{% endif %}
+
+<nav class="tabs">
+  <a href="{{ url_for('lab.index') }}" class="{{ 'on' if not status }}">All</a>
+  {% for key in statuses %}
+  <a href="{{ url_for('lab.index', status=key) }}" class="{{ 'on' if status == key }}">{{ key|replace('_', ' ')|capitalize }}</a>
+  {% endfor %}
+</nav>
+
+{% if requests %}
+<table>
+  <thead><tr><th>Request no.</th><th>Patient</th><th>Tests</th><th>Requested</th><th>Requested by</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for item in requests %}
+    <tr>
+      <td>{{ item.request_no }}</td>
+      <td>{{ item.patient_name }}<br><small>{{ item.patient_no }}</small></td>
+      <td>{{ item.test_count }}</td>
+      <td>{{ item.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+      <td>{{ item.requested_by_name }}</td>
+      <td><span class="badge {{ 'closed' if item.status == 'released' }}">{{ item.status|replace('_', ' ')|capitalize }}</span></td>
+      <td><a class="btn secondary" href="{{ url_for('lab.detail', request_id=item.id) }}">{{ 'View report' if item.status == 'released' else 'Record / save results' }}</a></td>
+    </tr>
+  {% endfor %}</tbody>
+</table>
+{% else %}
+<p class="empty">No laboratory requests match this filter.</p>
+{% endif %}
+{% endblock %}

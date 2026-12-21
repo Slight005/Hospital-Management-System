@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Patients · {{ clinic_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Patients</h1>
+    <p class="muted">{% if q %}Results for “{{ q }}”{% else %}Most recently registered{% endif %}</p></div>
+  <a class="btn" href="{{ url_for('patients.new') }}">Register a patient</a>
+</div>
+
+<form method="get" class="search">
+  <input name="q" value="{{ q }}" placeholder="Search by name, patient number or phone" autofocus>
+  <button class="btn secondary">Search</button>
+  {% if q %}<a class="btn ghost" href="{{ url_for('patients.index') }}">Clear</a>{% endif %}
+</form>
+
+{% if patients %}
+<table>
+  <thead><tr><th>Patient no.</th><th>Name</th><th>Age</th><th>Sex</th><th>Phone</th>{% if g.user.role == 'admin' %}<th>Actions</th>{% endif %}</tr></thead>
+  <tbody>
+  {% for p in patients %}
+    <tr>
+      <td>{{ p.patient_no }}</td>
+      <td><a href="{{ url_for('patients.detail', patient_id=p.id) }}">{{ p.full_name }}</a></td>
+      <td>{{ patient_age(p) }}</td>
+      <td>{{ p.sex|capitalize }}</td>
+      <td>{{ p.phone or '—' }}</td>
+      {% if g.user.role == 'admin' %}<td><a class="btn danger" href="{{ url_for('patients.detail', patient_id=p.id) }}">Delete</a></td>{% endif %}
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if patients|length == 50 %}<p class="muted">Showing the first 50. Search to narrow the list.</p>{% endif %}
+{% elif q %}
+<p class="empty">No patient matches “{{ q }}”. Check the spelling, or <a href="{{ url_for('patients.new') }}">register a new patient</a>.</p>
+{% else %}
+<p class="empty">No patients registered yet. <a href="{{ url_for('patients.new') }}">Register the first patient</a>.</p>
+{% endif %}
+{% endblock %}

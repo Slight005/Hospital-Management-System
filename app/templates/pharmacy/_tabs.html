@@ -1,0 +1,5 @@
+<nav class="tabs">
+{% for key, label, endpoint in [('overview','Overview','pharmacy.index'),('medicines','Medicines','pharmacy.medicines'),('prescriptions','Prescriptions','pharmacy.prescriptions'),('sale','Sell','pharmacy.sale'),('receive','Receive stock','pharmacy.receive'),('scan_stock','Scan stock in','pharmacy.stock_scan'),('import','Import stock','pharmacy.stock_import_new'),('import_history','Import history','pharmacy.stock_import_history'),('movements','Stock history','pharmacy.movements'),('restock','Restock and movers','pharmacy.restock'),('suppliers','Suppliers','pharmacy.suppliers')] %}
+  <a href="{{ url_for(endpoint) }}" class="{{ 'on' if tab == key }}">{{ label }}</a>
+{% endfor %}
+</nav>

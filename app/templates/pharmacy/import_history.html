@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Stock import history · {{ clinic_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Stock import history</h1><p class="muted">Review previous file previews and completed stock imports.</p></div>
+  <a class="btn" href="{{ url_for('pharmacy.stock_import_new') }}">Import stock</a>
+</div>
+{% include "pharmacy/_tabs.html" %}
+
+{% if rows %}
+<div class="table-wrap">
+  <table>
+    <thead><tr><th>When</th><th>File</th><th>Started by</th><th>Status</th><th class="num">Rows</th><th class="num">Created</th><th class="num">Updated</th><th class="num">Skipped / failed</th><th></th></tr></thead>
+    <tbody>
+    {% for item in rows %}
+      <tr>
+        <td>{{ item.created_at.strftime('%d %b %Y, %H:%M') }}</td>
+        <td>{{ item.source_filename }}</td>
+        <td>{{ item.created_by_name }}</td>
+        <td><span class="import-status {{ item.status }}">{{ item.status|title }}</span></td>
+        <td class="num">{{ item.total_rows }}</td>
+        <td class="num">{{ item.created_count }}</td>
+        <td class="num">{{ item.updated_count }}</td>
+        <td class="num">{{ item.skipped_count }} / {{ item.failed_count }}</td>
+        <td>{% if item.status == 'preview' %}<a href="{{ url_for('pharmacy.stock_import_preview', import_id=item.id) }}">Review</a>
+          {% elif item.status in ('imported','failed') %}<a href="{{ url_for('pharmacy.stock_import_result', import_id=item.id) }}">Details</a>
+          {% else %}—{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<p class="empty">There are no stock imports yet. Upload a CSV or Excel template to begin.</p>
+{% endif %}
+{% endblock %}

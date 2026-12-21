@@ -1,0 +1,4 @@
+Medicine name,Generic name,Category/form,Strength,Unit of measure,Barcode/SKU,Batch number,Expiry date,Quantity received,Buying price,Selling price,Supplier,Minimum stock level,Reorder level,Received date
+Amoxicillin,,Capsule,250 mg,capsule,,DUP-01,31/12/2028,30,1.00,2.00,,,, 
+,,,,,,,,,,,,,,
+Amoxicillin,,Capsule,250 mg,capsule,,DUP-01,31/12/2028,25,1.00,2.00,,,,

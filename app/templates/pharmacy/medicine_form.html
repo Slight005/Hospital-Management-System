@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} · {{ clinic_name }}{% endblock %}
+{% block content %}
+<h1>{{ title }}</h1>
+{% include "pharmacy/_tabs.html" %}
+{% if errors %}<div class="flash error"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid">
+    <label class="wide">Medicine name <input name="name" value="{{ values.get('name') or '' }}" required maxlength="150" placeholder="e.g. Amoxicillin" autofocus></label>
+    <label>Brand <input name="brand" value="{{ values.get('brand') or '' }}" maxlength="100"></label>
+    <label>Strength <input name="strength" value="{{ values.get('strength') or '' }}" maxlength="50" placeholder="e.g. 500mg"></label>
+    <label>Form <input name="form" list="forms" value="{{ values.get('form') or '' }}" maxlength="50" placeholder="e.g. capsule">
+      <datalist id="forms"><option>tablet</option><option>capsule</option><option>syrup</option><option>injection</option><option>cream</option><option>drops</option></datalist></label>
+    <label>Sold by the <input name="unit" value="{{ values.get('unit') or 'unit' }}" maxlength="30" placeholder="e.g. tablet, bottle"></label>
+    <label>Selling price (per unit) <input name="selling_price" inputmode="decimal" value="{{ values.get('selling_price') if values.get('selling_price') is not none else '' }}" required>
+      {% if editing and not is_admin %}
+      <small>Allowed range: {{ '{:,.2f}'.format(base_price) }}–{{ '{:,.2f}'.format(max_price) }}. This is based on the current saved price: you can raise it by up to 50%, but cannot lower it. Saving a price outside this range is blocked, flagged for administrator review, and disables your account until it is reviewed.</small>
+      {% elif editing %}
+      <small>As an administrator, you can directly set any valid price.</small>
+      {% endif %}
+    </label>
+    <label>Minimum stock (alert level) <input name="min_stock_level" type="number" min="0" value="{{ values.get('min_stock_level') if values.get('min_stock_level') is not none else 0 }}"></label>
+    {% if editing %}<label class="check"><input type="checkbox" name="is_active" value="1" {{ 'checked' if values.get('is_active') in (1, True, '1') }}> Active (untick to stop selling it)</label>{% endif %}
+  </div>
+  <div class="actions"><button class="btn">{{ 'Save changes' if editing else 'Add medicine' }}</button>
+    <a class="btn ghost" href="{{ url_for('pharmacy.medicines') }}">Cancel</a></div>
+</form>
+{% endblock %}

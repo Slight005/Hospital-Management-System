@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Review stock import · {{ clinic_name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Review stock import</h1>
+    <p class="muted">{{ record.source_filename }} · Import #{{ record.id }}</p>
+  </div>
+  <a class="btn secondary" href="{{ url_for('pharmacy.stock_import_history') }}">Import history</a>
+</div>
+{% include "pharmacy/_tabs.html" %}
+
+<div class="import-summary">
+  <article><strong>{{ record.total_rows }}</strong><span>Total rows</span></article>
+  <article class="summary-valid"><strong>{{ record.valid_rows }}</strong><span>Valid rows</span></article>
+  <article class="summary-errors"><strong>{{ record.error_rows }}</strong><span>Rows with errors</span></article>
+  <article><strong>{{ record.new_medicines }}</strong><span>New medicines</span></article>
+  <article><strong>{{ record.existing_medicines }}</strong><span>Existing medicines</span></article>
+</div>
+
+<section class="import-preview-panel">
+  <div class="page-head import-preview-heading">
+    <div>
+      <h2>Row-by-row validation</h2>
+      <p class="muted">No stock has been saved. Review errors and warnings before choosing what to import.</p>
+    </div>
+    {% if record.error_rows %}
+    <a class="btn secondary" href="{{ url_for('pharmacy.stock_import_errors', import_id=record.id) }}">Download error report</a>
+    {% endif %}
+  </div>
+
+  <nav class="import-filters" aria-label="Filter preview rows">
+    {% for value, label in [('', 'All rows'), ('error', 'Errors only'), ('warning', 'Warnings only'), ('ok', 'OK only')] %}
+    <a class="{{ 'on' if status_filter == value else '' }}"
+       href="{{ url_for('pharmacy.stock_import_preview', import_id=record.id, status=value, page=1) }}">{{ label }}</a>
+    {% endfor %}
+    <span class="muted">{{ total }} row{{ '' if total == 1 else 's' }}</span>
+  </nav>
+
+  {% if rows %}
+  <div class="table-wrap">
+    <table class="import-preview-table">
+      <thead><tr><th>Source row</th><th>Status</th><th>Medicine</th><th>Batch</th><th>Expiry</th><th class="num">Qty</th><th>Validation details</th></tr></thead>
+      <tbody>
+      {% for row in rows %}
+        <tr>
+          <td>{{ row.row_number }}</td>
+          <td><span class="import-status {{ row.status }}">{{ row.status|title }}</span></td>
+          <td>{{ row.source_data.get('Medicine name') or '—' }}{% if row.source_data.get('Strength') %}<br><small>{{ row.source_data.get('Strength') }}</small>{% endif %}</td>
+          <td>{{ row.source_data.get('Batch number') or '—' }}</td>
+          <td>{{ row.source_data.get('Expiry date') or '—' }}</td>
+          <td class="num">{{ row.source_data.get('Quantity received') or '—' }}</td>
+          <td>{% if row.messages %}<ul class="import-messages">{% for message in row.messages %}<li>{{ message }}</li>{% endfor %}</ul>{% else %}<span class="muted">Ready to import</span>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="empty">No rows match this filter.</p>
+  {% endif %}
+
+  {% if pages > 1 %}
+  <nav class="import-pagination" aria-label="Preview pages">
+    {% if page > 1 %}<a class="btn secondary" href="{{ url_for('pharmacy.stock_import_preview', import_id=record.id, status=status_filter, page=page-1) }}">Previous</a>{% endif %}
+    <span>Page {{ page }} of {{ pages }}</span>
+    {% if page < pages %}<a class="btn secondary" href="{{ url_for('pharmacy.stock_import_preview', import_id=record.id, status=status_filter, page=page+1) }}">Next</a>{% endif %}
+  </nav>
+  {% endif %}
+</section>
+
+<form method="post" class="import-decision">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <p class="muted">Choose whether to import the valid rows. Rows with errors are always skipped. This action cannot be undone from the import screen.</p>
+  <div class="actions">
+    <button class="btn" name="action" value="import" {% if not record.valid_rows %}disabled{% endif %}>Import valid rows only ({{ record.valid_rows }})</button>
+    <button class="btn secondary" name="action" value="cancel">Cancel and fix file</button>
+  </div>
+</form>
+{% endblock %}

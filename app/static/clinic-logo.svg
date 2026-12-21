@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 160" role="img" aria-labelledby="title">
+  <title id="title">SLIGHT MEDICAL CENTRE</title>
+  <circle cx="80" cy="80" r="64" fill="#0f4c4a"/>
+  <path d="M72 40h16v32h32v16H88v32H72V88H40V72h32z" fill="#fff"/>
+  <text x="168" y="82" fill="#0f4c4a" font-family="Segoe UI, Arial, sans-serif" font-size="58" font-weight="700" letter-spacing="2">SLIGHT</text>
+  <text x="170" y="129" fill="#56a99d" font-family="Segoe UI, Arial, sans-serif" font-size="31" font-weight="600" letter-spacing="5">MEDICAL CENTRE</text>
+</svg>

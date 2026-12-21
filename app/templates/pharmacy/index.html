@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Pharmacy · {{ clinic_name }}{% endblock %}
+{% block content %}
+<h1>Pharmacy</h1>
+{% include "pharmacy/_tabs.html" %}
+
+<div class="stats">
+  <a href="{{ url_for('pharmacy.prescriptions') }}"><strong>{{ pending }}</strong><span>prescriptions waiting</span></a>
+  <a href="{{ url_for('pharmacy.restock') }}"><strong>{{ low|length }}</strong><span>medicines low or out</span></a>
+  <a href="#expiring"><strong>{{ soon|length }}</strong><span>expiring in {{ days }} days</span></a>
+  <a href="#expired"><strong>{{ expired|length }}</strong><span>with expired stock</span></a>
+</div>
+
+{% if not medicine_count %}
+<p class="empty">No medicines yet. <a href="{{ url_for('pharmacy.medicine_new') }}">Add the first medicine</a>, then receive its stock.</p>
+{% endif %}
+
+{% if low %}
+<h2>Needs restocking</h2>
+<table>
+  <thead><tr><th>Medicine</th><th class="num">In stock</th><th class="num">Minimum</th></tr></thead>
+  <tbody>{% for m in low %}<tr>
+    <td><a href="{{ url_for('pharmacy.medicine_detail', medicine_id=m.id) }}">{{ med_label(m) }}</a></td>
+    <td class="num">{{ m.sellable|int }}</td><td class="num">{{ m.min_stock_level }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+
+{% if soon %}
+<h2 id="expiring">Expiring within {{ days }} days</h2>
+<table>
+  <thead><tr><th>Medicine</th><th>Earliest expiry</th><th class="num">Days left</th></tr></thead>
+  <tbody>{% for m in soon %}<tr>
+    <td><a href="{{ url_for('pharmacy.medicine_detail', medicine_id=m.id) }}">{{ med_label(m) }}</a></td>
+    <td>{{ m.next_expiry.strftime('%d %b %Y') }}</td><td class="num">{{ (m.next_expiry - today).days }}</td></tr>{% endfor %}</tbody>
+</table>
+{% endif %}
+
+{% if expired %}
+<h2 id="expired">Expired stock to write off</h2>
+<table>
+  <thead><tr><th>Medicine</th><th class="num">Expired units</th></tr></thead>
+  <tbody>{% for m in expired %}<tr>
+    <td><a href="{{ url_for('pharmacy.medicine_detail', medicine_id=m.id) }}">{{ med_label(m) }}</a></td>
+    <td class="num">{{ m.expired_qty|int }}</td></tr>{% endfor %}</tbody>
+</table>
+<p class="muted">Open the medicine and use Adjust on the expired batch, choosing “Expired, written off”.</p>
+{% endif %}
+
+{% if medicine_count and not (low or soon or expired) %}
+<p class="empty">Nothing needs attention right now.</p>
+{% endif %}
+{% endblock %}

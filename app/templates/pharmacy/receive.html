@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Receive stock · {{ clinic_name }}{% endblock %}
+{% block content %}
+<h1>Receive stock</h1>
+{% include "pharmacy/_tabs.html" %}
+{% if errors %}<div class="flash error"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+{% if not meds %}<p class="empty">Add the medicine first. <a href="{{ url_for('pharmacy.medicine_new') }}">Add a medicine</a>.</p>{% else %}
+<form method="post" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <div class="grid">
+    <label class="wide">Medicine
+      <select name="medicine_id" required>
+        <option value="">Choose…</option>
+        {% for m in meds %}<option value="{{ m.id }}" {{ 'selected' if (values.get('medicine_id') or '')|string == m.id|string }}>{{ med_label(m) }}{% if m.brand %} ({{ m.brand }}){% endif %}</option>{% endfor %}
+      </select></label>
+    <label>Batch number <input name="batch_no" value="{{ values.get('batch_no') or '' }}" required maxlength="60"></label>
+    <label>Expiry date <input type="date" name="expiry_date" value="{{ values.get('expiry_date') or '' }}" min="{{ today }}" required></label>
+    <label>Quantity received <input name="quantity" type="number" min="1" value="{{ values.get('quantity') or '' }}" required></label>
+    <label>Purchase price (each) <input name="purchase_price" inputmode="decimal" value="{{ values.get('purchase_price') or '' }}" required></label>
+    <label>Supplier
+      <select name="supplier_id"><option value="">Not recorded</option>
+        {% for s in suppliers %}<option value="{{ s.id }}" {{ 'selected' if (values.get('supplier_id') or '')|string == s.id|string }}>{{ s.name }}</option>{% endfor %}
+      </select></label>
+    <label>Date received <input type="date" name="received_date" value="{{ values.get('received_date') or '' }}" max="{{ today }}" required></label>
+  </div>
+  <div class="actions"><button class="btn">Receive stock</button></div>
+</form>
+{% endif %}
+{% endblock %}

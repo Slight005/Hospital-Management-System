@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+release_sha="${1:-}"
+if [[ ! "$release_sha" =~ ^[0-9a-f]{40}$ ]]; then
+  echo "Expected a 40-character commit SHA" >&2
+  exit 2
+fi
+
+root=/var/www/hailey-crest
+release="$root/releases/$release_sha"
+previous=""
+if [[ -L "$root/current" ]]; then
+  previous="$(readlink -f "$root/current")"
+fi
+
+install -d -o root -g hailey-crest -m 0750 "$release"
+rsync -a --delete --exclude='.env' --exclude='.venv/' "$root/incoming/" "$release/"
+chown -R root:hailey-crest "$release"
+find "$release" -type d -exec chmod 0750 {} +
+find "$release" -type f -perm /111 -exec chmod 0750 {} +
+find "$release" -type f ! -perm /111 -exec chmod 0640 {} +
+
+if [[ ! -x "$root/venv/bin/pip" ]]; then
+  /usr/bin/python3 -m venv "$root/venv"
+fi
+"$root/venv/bin/pip" install --disable-pip-version-check -r "$release/requirements.txt"
+chown -R root:hailey-crest "$root/venv"
+ln -sfn "$release" "$root/current.next"
+mv -Tf "$root/current.next" "$root/current"
+if ! systemctl restart hailey-crest.service; then
+  if [[ -n "$previous" ]]; then
+    ln -sfn "$previous" "$root/current.next"
+    mv -Tf "$root/current.next" "$root/current"
+    systemctl restart hailey-crest.service || true
+  fi
+  exit 1
+fi
+
+for attempt in {1..15}; do
+  if curl --fail --silent --show-error http://127.0.0.1:3100/login >/dev/null 2>&1; then
+    echo "Deployed $release_sha"
+    exit 0
+  fi
+  sleep 2
+done
+
+if [[ -n "$previous" ]]; then
+  ln -sfn "$previous" "$root/current.next"
+  mv -Tf "$root/current.next" "$root/current"
+  systemctl restart hailey-crest.service || true
+fi
+echo "Application did not become healthy; deployment rolled back" >&2
+exit 1

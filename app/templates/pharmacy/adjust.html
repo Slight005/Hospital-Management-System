@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Adjust stock · {{ clinic_name }}{% endblock %}
+{% block content %}
+<h1>Adjust stock</h1>
+{% include "pharmacy/_tabs.html" %}
+<p>{{ med_label(batch) }}, batch <strong>{{ batch.batch_no }}</strong>, expires {{ batch.expiry_date.strftime('%d %b %Y') }}.
+   <strong>{{ batch.quantity_on_hand|int }}</strong> units in stock.</p>
+{% if errors %}<div class="flash error"><ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+<form method="post" class="stack narrow">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>What happened
+    <select name="kind" required><option value="">Choose…</option>
+      {% for key, (label, direction) in types.items() %}<option value="{{ key }}" {{ 'selected' if values.get('kind') == key }}>{{ label }}</option>{% endfor %}
+    </select></label>
+  <label>Quantity <input name="quantity" type="number" min="1" value="{{ values.get('quantity') or '' }}" required></label>
+  <label>Reason <input name="notes" value="{{ values.get('notes') or '' }}" maxlength="255" required></label>
+  <div class="actions"><button class="btn">Save adjustment</button>
+    <a class="btn ghost" href="{{ url_for('pharmacy.medicine_detail', medicine_id=batch.medicine_id) }}">Cancel</a></div>
+</form>
+{% endblock %}

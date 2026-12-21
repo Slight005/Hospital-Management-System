@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ clearance.clearance_no }} · Finance{% endblock %}
+{% block content %}
+<div class="page-head no-print">
+  <div><h1>Clearance {{ clearance.clearance_no }}</h1><p class="muted">Printable medicine sales clearance.</p></div>
+  <div class="actions">
+    <button class="btn" type="button" onclick="window.print()">Print</button>
+    <a class="btn secondary" href="{{ url_for('finance.clearances') }}">Back to clearances</a>
+  </div>
+</div>
+{% include "finance/_tabs.html" %}
+
+<article class="clearance-paper">
+  <header class="clearance-heading">
+    <img class="document-logo" src="{{ url_for('static', filename='clinic-logo.svg') }}" alt="{{ clinic_name }}">
+    <h1>Medicine sales clearance</h1>
+    <p>{{ clearance.clearance_no }}</p>
+  </header>
+  <dl class="facts">
+    <div><dt>Clearance number</dt><dd>{{ clearance.clearance_no }}</dd></div>
+    <div><dt>Clearing date</dt><dd>{{ clearance.clearing_date.strftime('%d %b %Y') }}</dd></div>
+    <div><dt>Cleared by</dt><dd>{{ clearance.cleared_by_name }}</dd></div>
+    <div><dt>Cleared at</dt><dd>{{ clearance.cleared_at.strftime('%d %b %Y, %H:%M') }}</dd></div>
+    {% if clearance.notes %}<div class="wide"><dt>Note</dt><dd>{{ clearance.notes }}</dd></div>{% endif %}
+  </dl>
+
+  <h2>Lines cleared</h2>
+  {% if rows %}
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Invoice</th><th>Medicine</th><th>Batch</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Revenue</th><th class="num">Cost</th></tr></thead>
+    <tbody>{% for row in rows %}
+      <tr>
+        <td><a href="{{ url_for('billing.detail', invoice_id=row.invoice_id) }}">{{ row.invoice_no }}</a></td>
+        <td>{{ row.medicine_name }}{% if row.strength %} {{ row.strength }}{% endif %}{% if row.form %} {{ row.form }}{% endif %}</td>
+        <td>{{ row.batch_no }}</td>
+        <td class="num">{{ row.quantity }}</td>
+        <td class="num">{{ '{:,.2f}'.format(row.unit_price) }}</td>
+        <td class="num">{{ '{:,.2f}'.format(row.line_total) }}</td>
+        <td class="num">{{ '{:,.2f}'.format(row.cost) }}</td>
+      </tr>
+    {% endfor %}</tbody>
+    <tfoot><tr><th colspan="5">Totals</th><th class="num">{{ '{:,.2f}'.format(clearance.revenue) }}</th><th class="num">{{ '{:,.2f}'.format(clearance.cost) }}</th></tr></tfoot>
+  </table>
+  </div>
+  {% else %}
+  <p class="empty">This clearance has no medicine lines.</p>
+  {% endif %}
+
+  <dl class="facts billing-totals">
+    <div><dt>Revenue</dt><dd>{{ '{:,.2f}'.format(clearance.revenue) }}</dd></div>
+    <div><dt>Cost</dt><dd>{{ '{:,.2f}'.format(clearance.cost) }}</dd></div>
+    <div><dt>Gross profit</dt><dd><strong>{{ '{:,.2f}'.format(clearance.gross_profit) }}</strong></dd></div>
+  </dl>
+
+  <h2>Per-medicine summary</h2>
+  {% if summary %}
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Medicine</th><th class="num">Units</th><th class="num">Revenue</th><th class="num">Cost</th><th class="num">Gross profit</th></tr></thead>
+    <tbody>{% for item in summary %}
+      <tr>
+        <td>{{ item.medicine_name }}{% if item.strength %} {{ item.strength }}{% endif %}{% if item.form %} {{ item.form }}{% endif %}</td>
+        <td class="num">{{ item.units }}</td>
+        <td class="num">{{ '{:,.2f}'.format(item.revenue) }}</td>
+        <td class="num">{{ '{:,.2f}'.format(item.cost) }}</td>
+        <td class="num">{{ '{:,.2f}'.format(item.gross_profit) }}</td>
+      </tr>
+    {% endfor %}</tbody>
+  </table>
+  </div>
+  {% endif %}
+</article>
+{% endblock %}
